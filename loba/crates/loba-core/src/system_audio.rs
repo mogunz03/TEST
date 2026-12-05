@@ -90,8 +90,8 @@ mod imp {
     };
     use objc2_foundation::{NSArray, NSError};
     use objc2_screen_capture_kit::{
-        SCContentFilter, SCRunningApplication, SCShareableContent, SCStream,
-        SCStreamConfiguration, SCStreamOutput, SCStreamOutputType, SCWindow,
+        SCContentFilter, SCRunningApplication, SCShareableContent, SCStream, SCStreamConfiguration,
+        SCStreamOutput, SCStreamOutputType, SCWindow,
     };
     use std::ffi::c_void;
     use std::ptr::NonNull;
@@ -225,13 +225,14 @@ mod imp {
                     )
                 },
                 Some(app) => {
-                    let picked: Vec<Retained<SCRunningApplication>> = unsafe { content.applications() }
-                        .iter()
-                        .filter(|a| {
-                            let id = unsafe { a.bundleIdentifier() }.to_string();
-                            crate::meeting_apps::belongs_to(app, &id)
-                        })
-                        .collect();
+                    let picked: Vec<Retained<SCRunningApplication>> =
+                        unsafe { content.applications() }
+                            .iter()
+                            .filter(|a| {
+                                let id = unsafe { a.bundleIdentifier() }.to_string();
+                                crate::meeting_apps::belongs_to(app, &id)
+                            })
+                            .collect();
                     if picked.is_empty() {
                         return Err(NOT_RUNNING.into());
                     }

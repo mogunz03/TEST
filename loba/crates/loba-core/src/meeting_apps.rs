@@ -59,7 +59,10 @@ pub fn owner(bundle: &str) -> String {
 }
 
 fn known_name(bundle: &str) -> Option<&'static str> {
-    CALL_APPS.iter().find(|(b, _)| *b == bundle).map(|(_, n)| *n)
+    CALL_APPS
+        .iter()
+        .find(|(b, _)| *b == bundle)
+        .map(|(_, n)| *n)
 }
 
 /// What to offer. `running` is (bundle id, name) of running apps; `playing`
@@ -148,7 +151,9 @@ mod tests {
     use super::*;
 
     fn r(xs: &[(&str, &str)]) -> Vec<(String, String)> {
-        xs.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect()
+        xs.iter()
+            .map(|(a, b)| (a.to_string(), b.to_string()))
+            .collect()
     }
     fn s(xs: &[&str]) -> Vec<String> {
         xs.iter().map(|x| x.to_string()).collect()
@@ -157,8 +162,14 @@ mod tests {
     #[test]
     fn helpers_belong_to_their_browser() {
         assert_eq!(owner("com.google.Chrome.helper"), "com.google.Chrome");
-        assert_eq!(owner("com.google.Chrome.helper.Renderer"), "com.google.Chrome");
-        assert_eq!(owner("com.microsoft.edgemac.helper"), "com.microsoft.edgemac");
+        assert_eq!(
+            owner("com.google.Chrome.helper.Renderer"),
+            "com.google.Chrome"
+        );
+        assert_eq!(
+            owner("com.microsoft.edgemac.helper"),
+            "com.microsoft.edgemac"
+        );
         assert_eq!(owner("com.apple.WebKit.GPU"), "com.apple.Safari");
         assert_eq!(owner("us.zoom.xos"), "us.zoom.xos");
         assert!(belongs_to("com.google.Chrome", "com.google.Chrome.helper"));
@@ -173,7 +184,10 @@ mod tests {
             ("com.google.Chrome", "Google Chrome"),
             ("app.loba.desktop", "L.O.B.A"),
         ]);
-        let apps = offer(&running, &s(&["com.google.Chrome.helper", "app.loba.desktop"]));
+        let apps = offer(
+            &running,
+            &s(&["com.google.Chrome.helper", "app.loba.desktop"]),
+        );
         let ids: Vec<&str> = apps.iter().map(|a| a.bundle_id.as_str()).collect();
         assert_eq!(ids, ["com.google.Chrome", "us.zoom.xos"]);
         assert!(apps[0].playing && !apps[1].playing);
