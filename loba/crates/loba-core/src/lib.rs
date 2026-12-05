@@ -14,6 +14,7 @@ pub mod frontmost;
 pub mod languages;
 pub mod media;
 pub mod meeting;
+pub mod meeting_apps;
 pub mod modifiers;
 pub mod ollama;
 pub mod pipeline;

@@ -8,6 +8,7 @@ import { ArrowLeft, Copy, FolderOpen, RotateCw, Trash2 } from "lucide-react";
 import {
   loba,
   type Meeting,
+  type MeetingSetup,
   type MeetingSummary,
   type Segment,
   type VoiceModelStatus,
@@ -45,11 +46,14 @@ export const MeetingsPage: React.FC = () => {
   const { config, save } = useLoba();
   const capture = config?.meeting_capture ?? "audio";
 
-  const start = async () => {
+  const [choosing, setChoosing] = useState(false);
+
+  const start = async (callApp: string | null) => {
+    setChoosing(false);
     setBusy(true);
     setLive([]);
     try {
-      await loba.meetingStart();
+      await loba.meetingStart(callApp);
     } catch (e) {
       // Closing the window picker is a change of mind, not a failure.
       if (String(e) !== "cancelled") {
@@ -106,12 +110,10 @@ export const MeetingsPage: React.FC = () => {
             <button
               type="button"
               className="loba-btn loba-btn-primary"
-              onClick={start}
-              disabled={busy}
+              onClick={() => setChoosing(true)}
+              disabled={busy || choosing}
             >
-              {capture === "video" && !busy
-                ? t("meetings.startVideo")
-                : t("meetings.start")}
+              {t("meetings.start")}
             </button>
           </div>
         )}
@@ -120,6 +122,14 @@ export const MeetingsPage: React.FC = () => {
         <p className="-mt-4 mb-7 text-[12px] text-faint text-end">
           {t(`meetings.capture.${capture}Note`)}
         </p>
+      )}
+
+      {choosing && !recording && (
+        <CallChooser
+          video={capture === "video"}
+          onStart={start}
+          onCancel={() => setChoosing(false)}
+        />
       )}
 
       {recording && status && (
@@ -333,7 +343,134 @@ const VoiceName: React.FC<{
   );
 };
 
-/** Offer the voice model until it's installed. Nothing downloads unasked. */
+/** Where is the call? Its app's sound becomes the other people; the mic
+ *  stays "You". Apps making sound come first, and last time's choice is
+ *  picked again. The list refreshes while open, since a call often starts
+ *  making sound only after this is opened. */
+const CallChooser: React.FC<{
+  video: boolean;
+  onStart: (callApp: string | null) => void;
+  onCancel: () => void;
+}> = ({ video, onStart, onCancel }) => {
+  const { t } = useTranslation("loba");
+  const [setup, setSetup] = useState<MeetingSetup | null>(null);
+  // undefined: not chosen yet; null: the whole Mac.
+  const [choice, setChoice] = useState<string | null | undefined>(undefined);
+
+  useEffect(() => {
+    let alive = true;
+    const load = () =>
+      loba.meetingSetup().then((s) => {
+        if (alive) setSetup(s);
+      });
+    load();
+    const timer = window.setInterval(load, 3000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  if (!setup) return null;
+  const apps = setup.apps;
+  const fallback =
+    apps.find((a) => a.bundle_id === setup.last_app)?.bundle_id ??
+    apps.find((a) => a.playing)?.bundle_id ??
+    apps[0]?.bundle_id ??
+    null;
+  const picked = choice === undefined ? fallback : choice;
+
+  const option = (id: string | null, name: string, playing: boolean) => {
+    const on = picked === id;
+    return (
+      <button
+        key={id ?? "whole"}
+        type="button"
+        role="radio"
+        aria-checked={on}
+        onClick={() => setChoice(id)}
+        className={`w-full flex items-center gap-3 px-3.5 h-[40px] rounded-[9px] border text-start text-[13px] transition-colors cursor-pointer ${
+          on
+            ? "bg-raised border-line-strong text-ink"
+            : "border-transparent text-soft hover:text-ink hover:bg-raised/60"
+        }`}
+      >
+        <span
+          className={`h-[14px] w-[14px] rounded-full border flex items-center justify-center ${
+            on ? "border-ink" : "border-line-strong"
+          }`}
+        >
+          {on && <span className="h-[6px] w-[6px] rounded-full bg-ink" />}
+        </span>
+        <span className="flex-1 truncate">{name}</span>
+        {playing && (
+          <span className="flex items-center gap-1.5 text-[11.5px] text-steel">
+            <span className="loba-dot text-steel" data-live="true" />
+            {t("meetings.chooser.playing")}
+          </span>
+        )}
+      </button>
+    );
+  };
+
+  return (
+    <section className="loba-card px-5 py-4 mb-7">
+      <div className="text-[13.5px] font-medium text-ink">
+        {t("meetings.chooser.title")}
+      </div>
+      <p className="mt-1 text-[12.5px] leading-[18px] text-soft max-w-[460px]">
+        {t("meetings.chooser.note")}
+      </p>
+
+      {!setup.system_audio_allowed && (
+        <div className="mt-3 rounded-[9px] bg-void border border-line px-3.5 py-3 text-[12.5px] leading-[18px] text-soft flex items-start gap-3">
+          <span className="flex-1">{t("meetings.chooser.notAllowed")}</span>
+          <button
+            type="button"
+            className="loba-btn loba-btn-ghost h-[26px] shrink-0"
+            onClick={() => loba.openScreenRecordingSettings()}
+          >
+            {t("meetings.openSettings")}
+          </button>
+        </div>
+      )}
+
+      <div
+        role="radiogroup"
+        aria-label={t("meetings.chooser.title")}
+        className="mt-3 flex flex-col gap-1"
+      >
+        {apps.map((a) => option(a.bundle_id, a.name, a.playing))}
+        {apps.length === 0 && (
+          <p className="px-1 py-2 text-[12.5px] text-faint">
+            {t("meetings.chooser.none")}
+          </p>
+        )}
+        {option(null, t("meetings.chooser.whole"), false)}
+      </div>
+
+      <div className="mt-4 flex items-center justify-end gap-2">
+        <button
+          type="button"
+          className="loba-btn loba-btn-quiet"
+          onClick={onCancel}
+        >
+          {t("meetings.chooser.cancel")}
+        </button>
+        <button
+          type="button"
+          className="loba-btn loba-btn-primary"
+          onClick={() => onStart(picked)}
+        >
+          {video ? t("meetings.startVideo") : t("meetings.chooser.start")}
+        </button>
+      </div>
+    </section>
+  );
+};
+
+/** Offer the voice model until it's installed. It also downloads by itself
+ *  the first time a meeting records a call. */
 const VoiceModelCard: React.FC = () => {
   const { t } = useTranslation("loba");
   const [status, setStatus] = useState<VoiceModelStatus | null>(null);

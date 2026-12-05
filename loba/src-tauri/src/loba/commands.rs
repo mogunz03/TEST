@@ -275,6 +275,7 @@ pub fn loba_meeting_rename_voice(
 #[specta::specta]
 pub async fn loba_meeting_start(
     app: tauri::AppHandle,
+    call_app: Option<String>,
 ) -> Result<super::meeting::MeetingStatus, String> {
     let video = super::state(&app)
         .is_some_and(|s| s.config().meeting_capture == loba_core::config::MeetingCapture::Video);
@@ -284,7 +285,15 @@ pub async fn loba_meeting_start(
     } else {
         None
     };
-    super::meeting::start(&app, picked)
+    super::meeting::start(&app, call_app, picked)
+}
+
+/// For the meeting chooser: apps the call could be in, and whether macOS
+/// lets L.O.B.A record system audio yet.
+#[tauri::command]
+#[specta::specta]
+pub fn loba_meeting_setup(app: tauri::AppHandle) -> super::meeting::MeetingSetup {
+    super::meeting::setup(&app)
 }
 
 /// Full path of a meeting's audio or video, or nothing if there is none.

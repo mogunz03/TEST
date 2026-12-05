@@ -359,6 +359,17 @@ the same either way.
 
 ## Who said what (meetings)
 
+**Where's the call?** Start meeting first asks which app the call is in:
+the call and browser apps that are open, the ones making sound first, and
+**Whole Mac** as a fallback (remembered as `meeting_app` in `config.json`).
+Only that app's sound, helpers included (Chrome plays from
+`com.google.Chrome.helper`, Safari from WebKit), is recorded as the other
+people (`loba_core::meeting_apps`), so music and other tabs stay out. If
+macOS hasn't allowed Screen & System Audio Recording, the chooser says so
+before starting, since without it everyone comes out as You. The voice model
+downloads by itself the first time a call is recorded and is picked up
+mid-meeting once it lands.
+
 - **You** is the microphone. With the Mac's speakers on, the mic also hears
   the call; those stretches are dropped. The check compares loudness over
   time: an echo rises and falls with the call a few milliseconds later, and

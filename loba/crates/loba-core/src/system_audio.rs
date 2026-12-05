@@ -19,11 +19,22 @@ pub struct SystemAudio {
     inner: imp::Capture,
 }
 
+/// The chosen app isn't running (closed since the list was shown).
+pub const NOT_RUNNING: &str = "not-running";
+
 impl SystemAudio {
-    /// Start capturing. `Err(NOT_ALLOWED)` when macOS refused permission;
-    /// any other `Err` is a message for the log.
-    pub fn start(sink: Sink) -> Result<Self, String> {
-        imp::Capture::start(sink).map(|inner| Self { inner })
+    /// Start capturing: the whole Mac, or with `only` the sound of one app
+    /// and its helper processes (see `meeting_apps`). `Err(NOT_ALLOWED)`
+    /// when macOS refused permission, `Err(NOT_RUNNING)` when that app is
+    /// gone; any other `Err` is a message for the log.
+    pub fn start(sink: Sink, only: Option<&str>) -> Result<Self, String> {
+        imp::Capture::start(sink, only).map(|inner| Self { inner })
+    }
+
+    /// Whether macOS already lets L.O.B.A record system audio (Screen &
+    /// System Audio Recording). Asks nothing and shows nothing.
+    pub fn allowed() -> bool {
+        imp::allowed()
     }
 
     pub fn stop(self) {
@@ -68,7 +79,7 @@ pub fn to_mono_16k(data: &[f32], channels: usize, planar: bool, rate: f64) -> Ve
 
 #[cfg(target_os = "macos")]
 mod imp {
-    use super::{to_mono_16k, Sink, NOT_ALLOWED};
+    use super::{to_mono_16k, Sink, NOT_ALLOWED, NOT_RUNNING};
     use block2::RcBlock;
     use dispatch2::DispatchQueue;
     use objc2::rc::Retained;
@@ -79,8 +90,8 @@ mod imp {
     };
     use objc2_foundation::{NSArray, NSError};
     use objc2_screen_capture_kit::{
-        SCContentFilter, SCShareableContent, SCStream, SCStreamConfiguration, SCStreamOutput,
-        SCStreamOutputType, SCWindow,
+        SCContentFilter, SCRunningApplication, SCShareableContent, SCStream,
+        SCStreamConfiguration, SCStreamOutput, SCStreamOutputType, SCWindow,
     };
     use std::ffi::c_void;
     use std::ptr::NonNull;
@@ -156,6 +167,10 @@ mod imp {
         ))
     }
 
+    pub fn allowed() -> bool {
+        objc2_core_graphics::CGPreflightScreenCaptureAccess()
+    }
+
     pub struct Capture {
         stream: Retained<SCStream>,
         _output: Retained<Output>,
@@ -176,7 +191,7 @@ mod imp {
     }
 
     impl Capture {
-        pub fn start(sink: Sink) -> Result<Self, String> {
+        pub fn start(sink: Sink, only: Option<&str>) -> Result<Self, String> {
             // 1. What can be captured. Fails when permission was refused.
             let (tx, rx) = mpsc::channel::<Result<usize, String>>();
             let handler =
@@ -196,16 +211,41 @@ mod imp {
                 unsafe { Retained::from_raw(raw as *mut SCShareableContent) }
                     .ok_or("no shareable content")?;
 
-            // 2. Audio of the whole system, tied to the main display.
+            // 2. Audio of the whole system, or of one app and its helpers,
+            //    tied to the main display.
             let displays = unsafe { content.displays() };
             let display = displays.firstObject().ok_or("no display to attach to")?;
             let none: Retained<NSArray<SCWindow>> = NSArray::new();
-            let filter = unsafe {
-                SCContentFilter::initWithDisplay_excludingWindows(
-                    SCContentFilter::alloc(),
-                    &display,
-                    &none,
-                )
+            let filter = match only {
+                None => unsafe {
+                    SCContentFilter::initWithDisplay_excludingWindows(
+                        SCContentFilter::alloc(),
+                        &display,
+                        &none,
+                    )
+                },
+                Some(app) => {
+                    let picked: Vec<Retained<SCRunningApplication>> = unsafe { content.applications() }
+                        .iter()
+                        .filter(|a| {
+                            let id = unsafe { a.bundleIdentifier() }.to_string();
+                            crate::meeting_apps::belongs_to(app, &id)
+                        })
+                        .collect();
+                    if picked.is_empty() {
+                        return Err(NOT_RUNNING.into());
+                    }
+                    log::info!("System audio: only {app} ({} processes)", picked.len());
+                    let apps = NSArray::from_retained_slice(&picked);
+                    unsafe {
+                        SCContentFilter::initWithDisplay_includingApplications_exceptingWindows(
+                            SCContentFilter::alloc(),
+                            &display,
+                            &apps,
+                            &none,
+                        )
+                    }
+                }
             };
 
             // 3. Audio wanted; video kept as small and slow as allowed.
@@ -272,8 +312,12 @@ mod imp {
 
     pub struct Capture;
 
+    pub fn allowed() -> bool {
+        false
+    }
+
     impl Capture {
-        pub fn start(_sink: Sink) -> Result<Self, String> {
+        pub fn start(_sink: Sink, _only: Option<&str>) -> Result<Self, String> {
             Err("system audio capture is only available on macOS".into())
         }
         pub fn stop(self) {}
@@ -315,7 +359,8 @@ mod tests {
     #[test]
     fn off_macos_start_says_why() {
         if cfg!(not(target_os = "macos")) {
-            assert!(SystemAudio::start(Arc::new(|_| {})).is_err());
+            assert!(SystemAudio::start(Arc::new(|_| {}), None).is_err());
+            assert!(!SystemAudio::allowed());
         }
     }
 }

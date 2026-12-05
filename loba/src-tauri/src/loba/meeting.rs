@@ -22,7 +22,7 @@ use loba_core::meeting::{
 };
 use loba_core::recording::{AudioFile, Mixer};
 use loba_core::screen_recording::{self, Picked, VideoRecording};
-use loba_core::system_audio::{SystemAudio, NOT_ALLOWED};
+use loba_core::system_audio::{SystemAudio, NOT_ALLOWED, NOT_RUNNING};
 use loba_core::voices::{self, Utterance, HOP, LAG_FRAMES, LEAD_FRAMES, SAME_SPEAKER};
 use once_cell::sync::Lazy;
 use serde::Serialize;
@@ -231,7 +231,9 @@ struct Session {
     started: Instant,
     meeting: Mutex<Meeting>,
     tracks: [Arc<Track>; 2],
-    voices: Option<VoiceModel>,
+    /// Loaded at the start, or later in the meeting once its first-time
+    /// download lands.
+    voices: Mutex<Option<VoiceModel>>,
     book: Mutex<VoiceBook>,
     /// Audio mode: the mix and the .m4a it goes into.
     mixer: Option<Arc<Mutex<Mixer>>>,
@@ -317,7 +319,14 @@ pub async fn pick_window(app: &AppHandle) -> Result<Picked, String> {
 
 /// Start a meeting. With `picked`, the chosen window is filmed (video
 /// mode); without, the audio is recorded.
-pub fn start(app: &AppHandle, picked: Option<Picked>) -> Result<MeetingStatus, String> {
+/// Start a meeting. `call_app` is the app the call is in (its sound is the
+/// other people); None records the whole Mac. With `picked`, that window is
+/// also filmed (video mode).
+pub fn start(
+    app: &AppHandle,
+    call_app: Option<String>,
+    picked: Option<Picked>,
+) -> Result<MeetingStatus, String> {
     let mut slot = SESSION.lock().unwrap();
     if slot.is_some() {
         return Ok(drop_and(slot, status));
@@ -381,8 +390,14 @@ pub fn start(app: &AppHandle, picked: Option<Picked>) -> Result<MeetingStatus, S
     };
 
     let others = Arc::clone(&tracks[1]);
-    let system = match SystemAudio::start(Arc::new(move |f: &[f32]| others.push(f, started))) {
+    let sink: loba_core::system_audio::Sink = Arc::new(move |f: &[f32]| others.push(f, started));
+    let system = match SystemAudio::start(Arc::clone(&sink), call_app.as_deref()) {
         Ok(s) => Some(s),
+        // The app closed since the list was shown: the whole Mac beats nothing.
+        Err(e) if e == NOT_RUNNING => {
+            log::warn!("Meeting: {call_app:?} isn't running; recording the whole Mac");
+            SystemAudio::start(sink, None).ok()
+        }
         Err(e) => {
             if e != NOT_ALLOWED {
                 log::warn!("Meeting: system audio failed: {e}");
@@ -390,6 +405,14 @@ pub fn start(app: &AppHandle, picked: Option<Picked>) -> Result<MeetingStatus, S
             None
         }
     };
+    // Offer the same app first next time.
+    if let Some(s) = state(app) {
+        let mut cfg = s.config();
+        if cfg.meeting_app != call_app {
+            cfg.meeting_app = call_app.clone();
+            let _ = s.set_config(cfg);
+        }
+    }
 
     let meeting = Meeting {
         id: id.clone(),
@@ -420,13 +443,23 @@ pub fn start(app: &AppHandle, picked: Option<Picked>) -> Result<MeetingStatus, S
         super::prewarm(&s);
     }
 
+    // Speaker A, B, C need the voice model. The first meeting fetches it
+    // (26 MB, once); it's picked up mid-meeting as soon as it lands.
     let voices = system.as_ref().and_then(|_| VoiceModel::load(app));
+    if system.is_some() && voices.is_none() && !super::voices::status(app).installed {
+        let app = app.clone();
+        tauri::async_runtime::spawn(async move {
+            if let Err(e) = super::voices::download(&app).await {
+                log::warn!("Voice model download failed: {e}");
+            }
+        });
+    }
     log::info!(
         "Meeting voices: {}",
         if voices.is_some() {
             "telling the call's speakers apart"
         } else {
-            "one Others for the call (voice model not installed)"
+            "fetching the voice model; speakers are told apart once it lands"
         }
     );
 
@@ -434,7 +467,7 @@ pub fn start(app: &AppHandle, picked: Option<Picked>) -> Result<MeetingStatus, S
         started,
         meeting: Mutex::new(meeting),
         tracks,
-        voices,
+        voices: Mutex::new(voices),
         book: Mutex::new(VoiceBook::default()),
         mixer,
         audio_file: Mutex::new(audio_file),
@@ -544,7 +577,7 @@ fn transcribe(
     let pieces = voices::utterances(&chunk);
     let runs = match speaker {
         Speaker::You => your_runs(session, start_ms, &chunk, &pieces),
-        Speaker::Others => call_runs(session, &chunk, &pieces),
+        Speaker::Others => call_runs(app, session, &chunk, &pieces),
     };
     for run in runs {
         transcribe_run(app, tm, session, speaker, start_ms, &chunk, run);
@@ -604,7 +637,7 @@ fn your_runs(session: &Session, start_ms: u64, chunk: &[f32], pieces: &[Utteranc
 }
 
 /// The call, split by voice when the voice model is there.
-fn call_runs(session: &Session, chunk: &[f32], pieces: &[Utterance]) -> Vec<Run> {
+fn call_runs(app: &AppHandle, session: &Session, chunk: &[f32], pieces: &[Utterance]) -> Vec<Run> {
     let whole = || {
         vec![Run {
             from: 0,
@@ -613,7 +646,14 @@ fn call_runs(session: &Session, chunk: &[f32], pieces: &[Utterance]) -> Vec<Run>
             prints: vec![],
         }]
     };
-    let Some(model) = session.voices.as_ref() else {
+    let mut voices = session.voices.lock().unwrap();
+    if voices.is_none() && super::voices::status(app).installed {
+        *voices = VoiceModel::load(app);
+        if voices.is_some() {
+            log::info!("Meeting voices: model arrived, telling the call's speakers apart");
+        }
+    }
+    let Some(model) = voices.as_ref() else {
         return whole();
     };
     if pieces.is_empty() {
@@ -829,6 +869,23 @@ pub fn list(app: &AppHandle) -> Vec<MeetingSummary> {
 
 pub fn get(app: &AppHandle, id: &str) -> Result<Meeting, String> {
     store(app).ok_or("L.O.B.A isn't initialised")?.load(id)
+}
+
+/// What the meeting chooser shows: where the call might be, whether macOS
+/// lets L.O.B.A hear it, and the app chosen last time.
+#[derive(Clone, Serialize, Type)]
+pub struct MeetingSetup {
+    pub apps: Vec<loba_core::meeting_apps::MeetingApp>,
+    pub system_audio_allowed: bool,
+    pub last_app: Option<String>,
+}
+
+pub fn setup(app: &AppHandle) -> MeetingSetup {
+    MeetingSetup {
+        apps: loba_core::meeting_apps::current(),
+        system_audio_allowed: SystemAudio::allowed(),
+        last_app: state(app).and_then(|s| s.config().meeting_app),
+    }
 }
 
 /// Full path of a meeting's recording, for the player.

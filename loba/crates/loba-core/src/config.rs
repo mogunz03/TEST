@@ -61,6 +61,9 @@ pub struct LobaConfig {
     pub languages: Vec<String>,
     /// Meetings: audio only, or audio and video of a picked window.
     pub meeting_capture: MeetingCapture,
+    /// The app the last meeting's call was in (bundle id); offered first
+    /// next time. None: the whole Mac.
+    pub meeting_app: Option<String>,
     /// Keep the model resident this long after each call (Ollama `keep_alive`).
     /// A cold 8B load alone can blow the 4 s budget.
     pub keep_alive: String,
@@ -79,6 +82,7 @@ impl Default for LobaConfig {
             pause_media: false,
             languages: Vec::new(),
             meeting_capture: MeetingCapture::Audio,
+            meeting_app: None,
             keep_alive: "30m".to_string(),
         }
     }

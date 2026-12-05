@@ -20,6 +20,8 @@ export interface LobaConfig {
   languages: string[];
   /** Meetings keep audio, or audio and video of a picked window. */
   meeting_capture: "audio" | "video";
+  /** The app the last meeting's call was in; null for the whole Mac. */
+  meeting_app: string | null;
   keep_alive: string;
 }
 
@@ -103,6 +105,20 @@ export interface Meeting {
   media: { kind: "audio" | "video"; file: string } | null;
 }
 
+export interface MeetingApp {
+  bundle_id: string;
+  name: string;
+  /** Making sound right now. */
+  playing: boolean;
+}
+
+export interface MeetingSetup {
+  apps: MeetingApp[];
+  /** macOS lets L.O.B.A record other apps' sound. */
+  system_audio_allowed: boolean;
+  last_app: string | null;
+}
+
 export interface VoiceModelStatus {
   installed: boolean;
   downloading: boolean;
@@ -150,7 +166,10 @@ export const loba = {
   stats: () => invoke<StatsView>("loba_get_stats"),
   /** In video mode this opens the window picker first; rejects with
    *  "cancelled" when it's closed without a choice. */
-  meetingStart: () => invoke<MeetingStatus>("loba_meeting_start"),
+  /** `callApp`: bundle id of the app the call is in, or null for the whole Mac. */
+  meetingStart: (callApp: string | null) =>
+    invoke<MeetingStatus>("loba_meeting_start", { callApp }),
+  meetingSetup: () => invoke<MeetingSetup>("loba_meeting_setup"),
   /** Full path of the meeting's recording, or null. */
   meetingMedia: (id: string) =>
     invoke<string | null>("loba_meeting_media", { id }),

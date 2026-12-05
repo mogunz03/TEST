@@ -300,7 +300,7 @@
     "renameFailed": "Couldn't rename",
     "voices": {
       "title": "Tell the voices on the call apart",
-      "note": "Without this, everyone on the call is one \"Others\". A {{mb}} MB voice model sorts them into Speaker A, B, C, which you can then name. It downloads once from GitHub and runs on this Mac.",
+      "note": "Without this, everyone on the call is one \"Others\". A {{mb}} MB voice model sorts them into Speaker A, B, C, which you can then name. It downloads once from GitHub, by itself the first time you record a call, and runs on this Mac.",
       "download": "Download",
       "downloading": "Downloading {{pct}}%",
       "ready": "Voice model installed. It's used from the next meeting on.",
@@ -316,7 +316,17 @@
     },
     "playFrom": "Play from here",
     "playHint": "Click a time in the transcript to jump there.",
-    "showFile": "Show in Finder"
+    "showFile": "Show in Finder",
+    "chooser": {
+      "title": "Where's the call?",
+      "note": "Pick the app the call is in. Its sound is the other people, told apart as Speaker A, B, C. Your microphone is you. Music and other apps stay out.",
+      "playing": "Making sound",
+      "none": "No call apps are open. Start the call first, or record the whole Mac.",
+      "whole": "Whole Mac",
+      "notAllowed": "macOS isn't letting L.O.B.A hear other apps yet, so everyone would come out as You. Turn on L.O.B.A under Screen & System Audio Recording, then quit and reopen L.O.B.A.",
+      "start": "Start meeting",
+      "cancel": "Cancel"
+    }
   },
   "languages": {
     "group": "Languages",

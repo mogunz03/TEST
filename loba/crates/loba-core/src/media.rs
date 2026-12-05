@@ -63,6 +63,11 @@ pub fn should_pause(playing: &[String]) -> bool {
     !playing.iter().any(|b| matches(CALL_APPS, b)) && playing.iter().any(|b| matches(MEDIA_APPS, b))
 }
 
+/// Bundle ids of other processes making sound right now (macOS 14.2+).
+pub fn playing_bundle_ids() -> Option<Vec<String>> {
+    imp::playing_bundle_ids()
+}
+
 /// Whether any other app is making sound right now. `false` when the
 /// system can't say (macOS before 14.2, other platforms).
 pub fn other_sound_playing() -> bool {
