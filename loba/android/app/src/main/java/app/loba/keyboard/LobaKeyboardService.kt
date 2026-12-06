@@ -11,10 +11,11 @@ import java.util.concurrent.Executors
 /**
  * The keyboard Android talks to.
  *
- * Typing goes straight into the field. The mic key listens on the phone and,
- * while you speak, shows the words on the strip above the keys; when you
- * stop (tap again, or pause), the text is typed in with a space before it
- * if needed and a capital at the start of a sentence.
+ * Typing goes straight into the field, with suggestions on the strip as a
+ * word is typed and a correction applied on space for clear typos (delete
+ * right after undoes it). The mic key listens on the phone and shows the
+ * words as you speak; when you stop, the text is typed in, spaced and
+ * capitalised to fit.
  */
 class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Events {
 
@@ -22,8 +23,13 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
     private lateinit var voice: Voice
     private var view: KeyboardView? = null
 
-    /** Glide decoders by language, loaded off the main thread on first use. */
+    /** Words and glide decoders by language, loaded off the main thread on first use. */
     private val decoders = HashMap<String, Glide>()
+    private val lexicons = HashMap<String, Lexicon>()
+    /** The correction space would apply to the word being typed. */
+    private var pendingCorrection: String? = null
+    /** (what was typed, what it became) right after an autocorrect, for undo. */
+    private var autocorrected: Pair<String, String>? = null
     private val loader = Executors.newSingleThreadExecutor()
     /** The last glided word, so a suggestion can replace it. */
     private var lastGlide: String? = null
@@ -65,7 +71,11 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
                 }.toList()
             }
             val g = Glide(words, Glide.QWERTY)
-            view?.post { decoders[list] = g }
+            val lex = Lexicon(words)
+            view?.post {
+                decoders[list] = g
+                lexicons[list] = lex
+            }
         }
     }
 
@@ -73,7 +83,10 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
         super.onStartInputView(info, restarting)
         applyLanguage(langOf(prefs.current))
         view?.setEnterIcon(enterIcon(info))
+        view?.setHaptics(prefs.haptics)
         lastGlide = null
+        pendingCorrection = null
+        autocorrected = null
         view?.setStatus("")
         updateShift()
     }
@@ -94,7 +107,59 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
     override fun text(s: String) {
         currentInputConnection?.commitText(s, 1)
         lastGlide = null
+        autocorrected = null
+        if (s.length == 1 && s[0].isLetter()) suggest() else clearSuggestions()
         updateShift()
+    }
+
+    // --- suggestions while typing -------------------------------------------------
+
+    private fun lexicon(): Lexicon? = wordList(prefs.current)?.let { lexicons[it] }
+
+    /** The word the cursor is at the end of ("hel" in "say hel|"). */
+    private fun currentWord(): String {
+        val before = currentInputConnection?.getTextBeforeCursor(48, 0)?.toString().orEmpty()
+        var i = before.length
+        while (i > 0 && (before[i - 1].isLetter() || before[i - 1] == '\'')) i--
+        return before.substring(i)
+    }
+
+    private fun clearSuggestions() {
+        pendingCorrection = null
+        view?.showSuggestions(emptyList())
+    }
+
+    /**
+     * Up to three words for the strip. A clear typo puts its correction
+     * first, in bold: that's what space will type. Otherwise the most
+     * common completions, none bold, so space keeps exactly what was typed.
+     */
+    private fun suggest() {
+        val lex = lexicon()
+        val word = currentWord()
+        if (lex == null || word.isEmpty()) {
+            clearSuggestions()
+            return
+        }
+        val upper = word[0].isUpperCase()
+        fun cased(w: String) = if (upper) w.replaceFirstChar { it.uppercaseChar() } else w
+        // "tres" → "très": a known word typed without its accents.
+        val accented = lex.spelling(word)?.takeIf { it != word.lowercase() }
+        val correction = accented ?: if (word.length >= 3) lex.correct(word) else null
+        val completions = lex.complete(word, 4).filter { !it.equals(word, ignoreCase = true) }
+        val words = (listOfNotNull(correction) + completions).distinct().take(3).map(::cased)
+        pendingCorrection = correction?.let(::cased)
+        view?.showSuggestions(words, bold = if (correction != null) 0 else -1)
+    }
+
+    /** Swap the word being typed for [word]. */
+    private fun replaceCurrentWord(word: String, thenSpace: Boolean) {
+        val ic = currentInputConnection ?: return
+        val typed = currentWord()
+        ic.beginBatchEdit()
+        if (typed.isNotEmpty()) ic.deleteSurroundingText(typed.length, 0)
+        ic.commitText(word + if (thenSpace) " " else "", 1)
+        ic.endBatchEdit()
     }
 
     /** Delete back to the start of the previous word (and the space before it). */
@@ -140,31 +205,67 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
         val space = if (before.isNotEmpty() && !before.last().isWhitespace() && before.last() !in "([{\"'") " " else ""
         ic.commitText(space + words[0], 1)
         lastGlide = words[0]
-        view?.showSuggestions(words)
+        pendingCorrection = null
+        autocorrected = null
+        view?.showSuggestions(words, bold = 0)
         updateShift()
     }
 
     override fun pickSuggestion(word: String) {
         val ic = currentInputConnection ?: return
-        val last = lastGlide ?: return
-        val before = ic.getTextBeforeCursor(last.length, 0)?.toString()
-        if (before == last) {
-            ic.deleteSurroundingText(last.length, 0)
-            ic.commitText(word, 1)
-            lastGlide = word
+        val last = lastGlide
+        if (last != null) {
+            // A glide alternative: swap the glided word.
+            val before = ic.getTextBeforeCursor(last.length, 0)?.toString()
+            if (before == last) {
+                ic.deleteSurroundingText(last.length, 0)
+                ic.commitText(word, 1)
+                lastGlide = word
+            }
+        } else {
+            // A completion or correction: finish the word, then a space.
+            replaceCurrentWord(word, thenSpace = true)
+            autocorrected = null
         }
+        clearSuggestions()
+        updateShift()
     }
 
     override fun delete() {
         val ic = currentInputConnection ?: return
+        // Delete straight after an autocorrect puts back what was typed.
+        autocorrected?.let { (typed, fixed) ->
+            autocorrected = null
+            val tail = "$fixed "
+            if (ic.getTextBeforeCursor(tail.length, 0)?.toString() == tail) {
+                ic.beginBatchEdit()
+                ic.deleteSurroundingText(tail.length, 0)
+                ic.commitText(typed, 1)
+                ic.endBatchEdit()
+                suggest()
+                return
+            }
+        }
         if (ic.getSelectedText(0)?.isNotEmpty() == true) ic.commitText("", 1)
         else ic.deleteSurroundingText(1, 0)
+        lastGlide = null
+        suggest()
         updateShift()
     }
 
     override fun space() {
-        view?.showSuggestions(emptyList())
-        text(" ")
+        val fix = pendingCorrection
+        val typed = currentWord()
+        if (fix != null && typed.isNotEmpty() && lastGlide == null) {
+            replaceCurrentWord(fix, thenSpace = true)
+            autocorrected = typed to fix
+        } else {
+            currentInputConnection?.commitText(" ", 1)
+            autocorrected = null
+        }
+        lastGlide = null
+        clearSuggestions()
+        updateShift()
     }
 
     override fun enter() {

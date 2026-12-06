@@ -46,4 +46,7 @@
     <string name="tip_mic">Tap the mic key and talk. Tap again, or pause, and the text goes in.</string>
     <string name="tip_lang">Tap the language at the top left to switch.</string>
     <string name="credits">Glide word lists: FrequencyWords by Hermit Dave, MIT License.</string>
+    <string name="vibe_title">Vibration</string>
+    <string name="vibe_note">How hard each key taps back. Pick one to feel it.</string>
+    <string name="vibe_off">Off</string>
 </resources>

@@ -159,6 +159,7 @@ class SetupActivity : Activity() {
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1)
         }
         languages()
+        vibration()
         tips()
 
         content.addView(text(getString(R.string.try_it), 12.5f, R.color.faint, bold = true), lp(top = 28f))
@@ -259,6 +260,33 @@ class SetupActivity : Activity() {
                 c.addView(row, lp(top = 12f))
             }
         }
+        content.addView(c, lp(top = 12f))
+    }
+
+    /** Off, then 1 to 5. Each pick buzzes once at that strength. */
+    private fun vibration() {
+        val c = card()
+        c.addView(text(getString(R.string.vibe_title), 16f, R.color.ink, bold = true))
+        c.addView(text(getString(R.string.vibe_note), 13.5f, R.color.soft), lp(top = 8f))
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = rounded(R.color.void_, 20f, R.color.line)
+            setPadding(px(4f), px(4f), px(4f), px(4f))
+        }
+        for (n in 0..5) {
+            val on = prefs.haptics == n
+            row.addView(text(if (n == 0) getString(R.string.vibe_off) else n.toString(), 14f, if (on) R.color.void_ else R.color.soft, bold = on).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, px(9f), 0, px(9f))
+                background = if (on) rounded(R.color.ink, 16f) else null
+                setOnClickListener {
+                    prefs.haptics = n
+                    Haptics(this@SetupActivity).apply { level = n }.tap()
+                    render()
+                }
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        c.addView(row, lp(top = 14f))
         content.addView(c, lp(top = 12f))
     }
 

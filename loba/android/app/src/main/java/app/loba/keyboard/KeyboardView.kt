@@ -12,9 +12,6 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
 import android.os.Handler
 import android.os.Looper
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.MotionEvent
@@ -83,9 +80,12 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
     private val rows = LinearLayout(context)
     private val registry = ArrayList<Key>()
 
-    private val vibrator: Vibrator? =
-        (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
-    private val tick = VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
+    private val haptics = Haptics(context)
+
+    /** Key vibration, 0 (off) to 5. */
+    fun setHaptics(level: Int) {
+        haptics.level = level
+    }
 
     init {
         orientation = VERTICAL
@@ -186,8 +186,11 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
         status.text = text
     }
 
-    /** Glide alternatives; the first is what was typed, shown highlighted. */
-    fun showSuggestions(words: List<String>) {
+    /**
+     * Words on the strip: glide alternatives, completions while typing, or
+     * a correction. [bold] marks the one that space would type (-1: none).
+     */
+    fun showSuggestions(words: List<String>, bold: Int = 0) {
         suggestions.removeAllViews()
         if (words.isEmpty()) {
             suggestionsScroll.visibility = GONE
@@ -200,15 +203,14 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
             suggestions.addView(TextView(context).apply {
                 text = w
                 textSize = 15f
-                setTextColor(color(if (i == 0) R.color.ink else R.color.soft))
-                if (i == 0) typeface = Typeface.DEFAULT_BOLD
+                setTextColor(color(if (i == bold) R.color.ink else R.color.soft))
+                if (i == bold) typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
                 setPadding(px(14f), 0, px(14f), 0)
-                background = if (i == 0) rounded(R.color.raised, 16f) else null
+                background = if (i == bold) rounded(R.color.raised, 16f) else null
                 setOnClickListener {
                     buzz()
-                    if (i != 0) keys.pickSuggestion(w)
-                    showSuggestions(emptyList())
+                    keys.pickSuggestion(w)
                 }
             }, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT).apply {
                 marginStart = px(4f)
@@ -347,9 +349,10 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
     private val repeat = Handler(Looper.getMainLooper())
 
     /**
-     * Owns every touch on the keys. One gesture at a time: a tap (on the key
-     * under the finger when it lifts), a glide, a space-bar slide or a
-     * delete swipe. Touch-down buzzes at once and starts delete's repeat.
+     * Owns every touch on the keys: taps, a glide, a space-bar slide or a
+     * delete swipe. Each finger is followed by its own id, so two thumbs
+     * typing fast stay two separate taps. Touch-down buzzes at once and
+     * starts delete's repeat.
      */
     private inner class KeyArea(context: Context) : FrameLayout(context) {
         private var down: Key? = null
@@ -433,46 +436,99 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
             return Glide.Pt((x - rows.left) / keyWidth(), (y - rows.top) / rowH * Glide.ROW)
         }
 
+        /** The finger this gesture follows; a newer finger takes over. */
+        private var activeId = -1
+        private var downAt = 0L
+
+        private fun begin(x: Float, y: Float, id: Int, time: Long) {
+            activeId = id
+            val k = keyAt(x, y)
+            down = k
+            if (k == null) return
+            buzz()
+            press(k)
+            downX = x
+            downY = y
+            lastX = x
+            downAt = time
+            gliding = false
+            slid = false
+            wordsDeleted = 0
+            path.clear()
+            path.add(unit(x, y))
+            if (k.kind == Kind.DELETE) startRepeat()
+        }
+
+        /**
+         * The gesture ends. A tap types the key the finger LANDED on, the
+         * way fast typists expect: a thumb drifting while it lifts, or the
+         * next thumb landing early, must not change the letter.
+         */
+        private fun finish(x: Float, y: Float) {
+            val k = down
+            stopRepeat()
+            when {
+                k == null -> {}
+                gliding -> {
+                    path.add(unit(x, y))
+                    trailClear()
+                    keys.glide(path.toList(), shift != Shift.OFF)
+                    if (shift == Shift.ONCE) {
+                        shift = Shift.OFF
+                        build()
+                    }
+                }
+                k.kind == Kind.SPACE -> if (!slid) k.onTap()
+                k.kind == Kind.DELETE -> {}
+                else -> k.onTap()
+            }
+            press(null)
+            down = null
+        }
+
         @SuppressLint("ClickableViewAccessibility")
         override fun onTouchEvent(e: MotionEvent): Boolean {
-            val x = e.x
-            val y = e.y
             when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    val k = keyAt(x, y) ?: return true
-                    buzz()
-                    down = k
-                    press(k)
-                    downX = x
-                    downY = y
-                    lastX = x
-                    gliding = false
-                    slid = false
-                    wordsDeleted = 0
-                    path.clear()
-                    path.add(unit(x, y))
-                    if (k.kind == Kind.DELETE) startRepeat()
+                MotionEvent.ACTION_DOWN -> begin(e.x, e.y, e.getPointerId(0), e.eventTime)
+
+                MotionEvent.ACTION_POINTER_DOWN -> {
+                    // A second thumb landed before the first lifted: fast
+                    // two-thumb typing. The first finger's key counts now,
+                    // and the new finger starts its own tap. Mid-glide, a
+                    // stray second touch is ignored.
+                    if (gliding) return true
+                    if (down != null) finish(downX, downY)
+                    val i = e.actionIndex
+                    begin(e.getX(i), e.getY(i), e.getPointerId(i), e.eventTime)
                 }
+
                 MotionEvent.ACTION_MOVE -> {
-                    val k = down ?: return true
+                    val i = e.findPointerIndex(activeId)
+                    val k = down
+                    if (i < 0 || k == null) return true
+                    val x = e.getX(i)
+                    val y = e.getY(i)
                     val kw = keyWidth()
                     when (k.kind) {
                         Kind.CHAR -> {
                             path.add(unit(x, y))
-                            if (!gliding && glideEnabled && !symbols &&
-                                hypot(x - downX, y - downY) > 0.55f * kw && keyAt(x, y)?.let { it !== k } == true
+                            // Only a deliberate slide starts a glide: one
+                            // finger, most of a key away, onto another key.
+                            if (!gliding && glideEnabled && !symbols && e.pointerCount == 1 &&
+                                e.eventTime - downAt > 60 &&
+                                hypot(x - downX, y - downY) > 0.9f * kw && keyAt(x, y)?.let { it !== k } == true
                             ) {
                                 gliding = true
                                 press(null)
                                 trailStart(downX, downY)
                             }
-                            if (gliding) trailAdd(x, y) else press(keyAt(x, y) ?: k)
+                            if (gliding) trailAdd(x, y)
                         }
                         Kind.SPACE -> {
                             // Slide along the space bar to move the cursor.
                             val step = 0.45f * kw
                             val moves = ((x - lastX) / step).toInt()
-                            if (moves != 0 && (slid || abs(x - downX) > 0.3f * kw)) {
+                            if (moves != 0 && (slid || abs(x - downX) > 0.4f * kw)) {
                                 slid = true
                                 keys.moveCursor(moves)
                                 lastX += moves * step
@@ -489,35 +545,29 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
                                 buzz()
                             }
                         }
-                        else -> press(keyAt(x, y) ?: k)
+                        else -> {}
                     }
                 }
+
+                MotionEvent.ACTION_POINTER_UP -> {
+                    val i = e.actionIndex
+                    if (e.getPointerId(i) == activeId) {
+                        finish(e.getX(i), e.getY(i))
+                        activeId = -1
+                    }
+                }
+
                 MotionEvent.ACTION_UP -> {
-                    val k = down
-                    stopRepeat()
-                    when {
-                        k == null -> {}
-                        gliding -> {
-                            path.add(unit(x, y))
-                            trailClear()
-                            keys.glide(path.toList(), shift != Shift.OFF)
-                            if (shift == Shift.ONCE) {
-                                shift = Shift.OFF
-                                build()
-                            }
-                        }
-                        k.kind == Kind.SPACE -> if (!slid) k.onTap()
-                        k.kind == Kind.DELETE -> {}
-                        else -> (pressed ?: k).onTap()
-                    }
-                    press(null)
-                    down = null
+                    if (e.getPointerId(0) == activeId) finish(e.x, e.y)
+                    activeId = -1
                 }
+
                 MotionEvent.ACTION_CANCEL -> {
                     stopRepeat()
                     trailClear()
                     press(null)
                     down = null
+                    activeId = -1
                 }
             }
             return true
@@ -559,8 +609,6 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
         if (stroke != null) setStroke(px(1f), color(stroke))
     }
 
-    /** A short, crisp tick, straight from the vibrator: no waiting on the view system. */
-    private fun buzz() {
-        vibrator?.vibrate(tick)
-    }
+    /** Straight to the vibrator, on touch down: no waiting on the view system. */
+    private fun buzz() = haptics.tap()
 }

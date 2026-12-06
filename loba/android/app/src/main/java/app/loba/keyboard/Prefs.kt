@@ -46,6 +46,11 @@ class Prefs(context: Context) {
         get() = sp.getString("current", null)?.takeIf { it in languages } ?: languages.first()
         set(value) = sp.edit().putString("current", value).apply()
 
+    /** Key vibration: 0 off, 1 (faint) to 5 (strong). */
+    var haptics: Int
+        get() = sp.getInt("haptics", 2).coerceIn(0, 5)
+        set(value) = sp.edit().putInt("haptics", value.coerceIn(0, 5)).apply()
+
     /** Move to the next picked language; returns it. */
     fun nextLanguage(): String {
         val list = languages
