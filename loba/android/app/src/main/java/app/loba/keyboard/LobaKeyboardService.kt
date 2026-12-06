@@ -6,6 +6,7 @@ import android.inputmethodservice.InputMethodService
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import java.util.concurrent.Executors
 
 /**
  * The keyboard Android talks to.
@@ -21,6 +22,12 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
     private lateinit var voice: Voice
     private var view: KeyboardView? = null
 
+    /** Glide decoders by language, loaded off the main thread on first use. */
+    private val decoders = HashMap<String, Glide>()
+    private val loader = Executors.newSingleThreadExecutor()
+    /** The last glided word, so a suggestion can replace it. */
+    private var lastGlide: String? = null
+
     override fun onCreate() {
         super.onCreate()
         prefs = Prefs(this)
@@ -30,14 +37,43 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
     override fun onCreateInputView(): View {
         val v = KeyboardView(this, this)
         view = v
-        v.setLanguage(langOf(prefs.current))
+        applyLanguage(langOf(prefs.current))
         return v
+    }
+
+    private fun applyLanguage(lang: Lang) {
+        view?.setLanguage(lang)
+        val list = wordList(lang.tag)
+        view?.glideEnabled = list != null
+        if (list != null) warm(list)
+    }
+
+    /** Which bundled word list a language glides with, if any. */
+    private fun wordList(tag: String): String? = when (tag.substringBefore('-')) {
+        "en" -> "en"
+        "fr" -> "fr"
+        else -> null
+    }
+
+    private fun warm(list: String) {
+        if (decoders.containsKey(list)) return
+        loader.execute {
+            val words = assets.open("words_$list.txt").bufferedReader().useLines { lines ->
+                lines.mapNotNull { line ->
+                    val sp = line.lastIndexOf(' ')
+                    if (sp <= 0) null else line.substring(0, sp) to (line.substring(sp + 1).toLongOrNull() ?: 1L)
+                }.toList()
+            }
+            val g = Glide(words, Glide.QWERTY)
+            view?.post { decoders[list] = g }
+        }
     }
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
-        view?.setLanguage(langOf(prefs.current))
+        applyLanguage(langOf(prefs.current))
         view?.setEnterLabel(enterLabel(info))
+        lastGlide = null
         view?.setStatus("")
         updateShift()
     }
@@ -49,6 +85,7 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
 
     override fun onDestroy() {
         voice.release()
+        loader.shutdownNow()
         super.onDestroy()
     }
 
@@ -56,7 +93,66 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
 
     override fun text(s: String) {
         currentInputConnection?.commitText(s, 1)
+        lastGlide = null
         updateShift()
+    }
+
+    /** Delete back to the start of the previous word (and the space before it). */
+    override fun deleteWord() {
+        val ic = currentInputConnection ?: return
+        if (ic.getSelectedText(0)?.isNotEmpty() == true) {
+            ic.commitText("", 1)
+            return
+        }
+        val before = ic.getTextBeforeCursor(64, 0)?.toString().orEmpty()
+        if (before.isEmpty()) return
+        var i = before.length
+        while (i > 0 && before[i - 1].isWhitespace()) i--
+        while (i > 0 && !before[i - 1].isWhitespace()) i--
+        ic.deleteSurroundingText(before.length - i, 0)
+        lastGlide = null
+        updateShift()
+    }
+
+    /** Space-bar slide: one character per step, left or right. */
+    override fun moveCursor(by: Int) {
+        val ic = currentInputConnection ?: return
+        val code = if (by < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
+        repeat(kotlin.math.abs(by)) {
+            ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
+            ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
+        }
+    }
+
+    override fun glide(path: List<Glide.Pt>, capitalise: Boolean) {
+        val list = wordList(prefs.current) ?: return
+        val decoder = decoders[list]
+        if (decoder == null) {
+            view?.setStatus(getString(R.string.hold_on))
+            warm(list)
+            return
+        }
+        val guesses = decoder.decode(path, 3)
+        if (guesses.isEmpty()) return
+        val words = guesses.map { if (capitalise) it.replaceFirstChar { c -> c.uppercaseChar() } else it }
+        val ic = currentInputConnection ?: return
+        val before = ic.getTextBeforeCursor(1, 0)?.toString().orEmpty()
+        val space = if (before.isNotEmpty() && !before.last().isWhitespace() && before.last() !in "([{\"'") " " else ""
+        ic.commitText(space + words[0], 1)
+        lastGlide = words[0]
+        view?.showSuggestions(words)
+        updateShift()
+    }
+
+    override fun pickSuggestion(word: String) {
+        val ic = currentInputConnection ?: return
+        val last = lastGlide ?: return
+        val before = ic.getTextBeforeCursor(last.length, 0)?.toString()
+        if (before == last) {
+            ic.deleteSurroundingText(last.length, 0)
+            ic.commitText(word, 1)
+            lastGlide = word
+        }
     }
 
     override fun delete() {
@@ -66,7 +162,10 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
         updateShift()
     }
 
-    override fun space() = text(" ")
+    override fun space() {
+        view?.showSuggestions(emptyList())
+        text(" ")
+    }
 
     override fun enter() {
         val ic = currentInputConnection ?: return
@@ -85,7 +184,7 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
     override fun language() {
         if (voice.active) voice.cancel()
         val next = langOf(prefs.nextLanguage())
-        view?.setLanguage(next)
+        applyLanguage(next)
         view?.setStatus(next.name)
     }
 

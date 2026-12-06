@@ -2,6 +2,7 @@ package app.loba.keyboard
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Typeface
@@ -15,17 +16,23 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
+import android.view.WindowInsets
 import android.view.inputmethod.InputMethodManager
-import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
 /**
  * Setup, in the order Android asks for it: turn the keyboard on, choose it,
- * allow the mic, pick languages. Each step shows whether it's done, and
- * the screen re-checks whenever you come back from Settings.
+ * allow the mic, pick languages. Each step says whether it's done, and the
+ * screen re-checks whenever you come back from Settings.
+ *
+ * Built in the Mac app's style: one column of cards on cold black, quiet
+ * text, one clear action per card. It keeps clear of the status and
+ * navigation bars, which Android 15 otherwise draws over.
  */
 class SetupActivity : Activity() {
 
@@ -34,23 +41,32 @@ class SetupActivity : Activity() {
     private fun px(v: Float) = (v * dp).toInt()
     private fun color(id: Int) = getColor(id)
 
+    private lateinit var scroll: ScrollView
     private lateinit var content: LinearLayout
-    /** Offline speech per language tag: installed, offered, or neither. */
     private var installed: Set<String> = emptySet()
     private var offered: Set<String> = emptySet()
     private var supportKnown = false
+    private val fetching = HashSet<String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(px(20f), px(28f), px(20f), px(40f))
+            setPadding(px(20f), px(20f), px(20f), px(24f))
         }
-        setContentView(ScrollView(this).apply {
+        scroll = ScrollView(this).apply {
             setBackgroundColor(color(R.color.base))
+            clipToPadding = false
             addView(content)
-        })
+            // Make room for the status and navigation bars (edge to edge).
+            setOnApplyWindowInsetsListener { v, insets ->
+                val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+                insets
+            }
+        }
+        setContentView(scroll)
     }
 
     override fun onResume() {
@@ -114,24 +130,38 @@ class SetupActivity : Activity() {
 
     private fun render() {
         content.removeAllViews()
-        content.addView(text(getString(R.string.setup_title), 26f, R.color.ink, bold = true))
-        content.addView(text(getString(R.string.setup_lede), 15f, R.color.soft).also { pad(it, top = 8f) })
 
-        step(1, getString(R.string.step_enable), getString(R.string.step_enable_note), enabled(),
-            getString(R.string.step_enable_action)) {
+        // Header: the mark, the name, one line on what it is.
+        content.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_launcher_foreground)
+            background = rounded(R.color.void_, 16f, R.color.line)
+        }, LinearLayout.LayoutParams(px(56f), px(56f)))
+        content.addView(text(getString(R.string.setup_title), 26f, R.color.ink, bold = true), lp(top = 16f))
+        content.addView(text(getString(R.string.setup_lede), 15f, R.color.soft), lp(top = 6f))
+
+        val steps = listOf(enabled(), chosen(), micAllowed())
+        val done = steps.count { it }
+        content.addView(
+            text(getString(R.string.progress, done, steps.size), 12.5f, if (done == steps.size) R.color.ok else R.color.faint),
+            lp(top = 18f),
+        )
+
+        step(1, getString(R.string.step_enable), getString(R.string.step_enable_note), steps[0],
+            getString(R.string.step_enable_action), ready = true) {
             startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
         }
-        step(2, getString(R.string.step_switch), getString(R.string.step_switch_note), chosen(),
-            getString(R.string.step_switch_action), enabledToo = enabled()) {
+        step(2, getString(R.string.step_switch), getString(R.string.step_switch_note), steps[1],
+            getString(R.string.step_switch_action), ready = steps[0]) {
             imm().showInputMethodPicker()
         }
-        step(3, getString(R.string.step_mic), getString(R.string.step_mic_note), micAllowed(),
-            getString(R.string.step_mic_action)) {
+        step(3, getString(R.string.step_mic), getString(R.string.step_mic_note), steps[2],
+            getString(R.string.step_mic_action), ready = true) {
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1)
         }
         languages()
+        tips()
 
-        content.addView(text(getString(R.string.try_it), 13f, R.color.soft, bold = true).also { pad(it, top = 28f) })
+        content.addView(text(getString(R.string.try_it), 12.5f, R.color.faint, bold = true), lp(top = 28f))
         content.addView(EditText(this).apply {
             hint = getString(R.string.try_hint)
             setHintTextColor(color(R.color.faint))
@@ -139,96 +169,96 @@ class SetupActivity : Activity() {
             textSize = 16f
             minLines = 3
             gravity = Gravity.TOP
-            background = rounded(R.color.card, 12f, R.color.line)
-            setPadding(px(14f), px(12f), px(14f), px(12f))
-        }.also { pad(it, top = 8f) })
-    }
-
-    private fun step(
-        n: Int,
-        title: String,
-        note: String,
-        done: Boolean,
-        action: String,
-        enabledToo: Boolean = true,
-        onAction: () -> Unit,
-    ) {
-        val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
             background = rounded(R.color.card, 14f, R.color.line)
             setPadding(px(16f), px(14f), px(16f), px(14f))
-        }
+        }, lp(top = 8f))
+
+        content.addView(text(getString(R.string.credits), 11.5f, R.color.faint), lp(top = 28f))
+    }
+
+    private fun card(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = rounded(R.color.card, 16f, R.color.line)
+        setPadding(px(18f), px(16f), px(18f), px(16f))
+    }
+
+    private fun step(n: Int, title: String, note: String, done: Boolean, action: String, ready: Boolean, onAction: () -> Unit) {
+        val c = card()
         val head = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        head.addView(text(if (done) "✓" else "$n", 14f, if (done) R.color.ok else R.color.soft, bold = true).apply {
+        head.addView(text(if (done) "✓" else "$n", 13f, if (done) R.color.ok else R.color.soft, bold = true).apply {
             gravity = Gravity.CENTER
-            background = rounded(R.color.raised, 12f)
-        }, LinearLayout.LayoutParams(px(24f), px(24f)))
-        head.addView(text(title, 16f, R.color.ink, bold = true).also { it.setPadding(px(12f), 0, 0, 0) })
-        card.addView(head)
-        card.addView(text(note, 13.5f, R.color.soft).also { pad(it, top = 6f) })
+            background = rounded(R.color.raised, 13f, if (done) R.color.ok else R.color.line_strong)
+        }, LinearLayout.LayoutParams(px(26f), px(26f)))
+        head.addView(
+            text(title, 16f, if (done) R.color.soft else R.color.ink, bold = true),
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = px(12f) },
+        )
+        c.addView(head)
         if (!done) {
-            card.addView(Button(this).apply {
-                text = action
-                isAllCaps = false
-                isEnabled = enabledToo
-                setTextColor(color(R.color.void_))
-                textSize = 14f
-                background = rounded(if (enabledToo) R.color.ink else R.color.line_strong, 9f)
-                setOnClickListener { onAction() }
-            }.also { pad(it, top = 12f) }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(40f)))
+            c.addView(text(note, 13.5f, R.color.soft), lp(top = 8f))
+            c.addView(pill(action, primary = ready, enabled = ready, onClick = onAction), lp(top = 14f, wrap = true))
         }
-        content.addView(card.also { pad(it, top = 14f) })
+        content.addView(c, lp(top = 12f))
     }
 
     private fun languages() {
-        val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = rounded(R.color.card, 14f, R.color.line)
-            setPadding(px(16f), px(14f), px(16f), px(10f))
-        }
-        card.addView(text("4   " + getString(R.string.step_langs), 16f, R.color.ink, bold = true))
-        card.addView(text(getString(R.string.step_langs_note), 13.5f, R.color.soft).also { pad(it, top = 6f) })
+        val c = card()
+        c.addView(text(getString(R.string.step_langs), 16f, R.color.ink, bold = true))
+        c.addView(text(getString(R.string.step_langs_note), 13.5f, R.color.soft), lp(top = 8f))
+
         val chosen = prefs.languages
+        val chips = Flow(this, px(8f))
         for (lang in LANGS) {
             val on = lang.tag in chosen
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, px(10f), 0, px(10f))
+            chips.addView(text(lang.name, 14f, if (on) R.color.ink else R.color.soft).apply {
+                gravity = Gravity.CENTER
+                setPadding(px(14f), px(8f), px(14f), px(8f))
+                background = rounded(if (on) R.color.raised else R.color.card, 18f, if (on) R.color.steel else R.color.line_strong)
                 setOnClickListener {
-                    val next = if (on) chosen - lang.tag else LANGS.map { it.tag }.filter { it in chosen || it == lang.tag }
+                    val next = if (on) chosen - lang.tag
+                    else LANGS.map { it.tag }.filter { it in chosen || it == lang.tag }
                     if (next.isNotEmpty()) prefs.languages = next
                     render()
                 }
-            }
-            row.addView(text(if (on) "●" else "○", 14f, if (on) R.color.steel else R.color.faint),
-                LinearLayout.LayoutParams(px(24f), LinearLayout.LayoutParams.WRAP_CONTENT))
-            row.addView(text(lang.name, 15f, if (on) R.color.ink else R.color.soft),
-                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            if (on && supportKnown) {
+            })
+        }
+        c.addView(chips, lp(top = 14f))
+
+        // Offline speech, per chosen language.
+        if (supportKnown) {
+            for (tag in chosen) {
+                val lang = langOf(tag)
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                row.addView(text(lang.name, 13.5f, R.color.soft), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 when {
-                    matches(installed, lang.tag) -> row.addView(text(getString(R.string.offline_ok), 12.5f, R.color.ok))
-                    matches(offered, lang.tag) -> row.addView(Button(this).apply {
-                        text = getString(R.string.offline_get)
-                        isAllCaps = false
-                        textSize = 12.5f
-                        setTextColor(color(R.color.ink))
-                        background = rounded(R.color.raised, 8f, R.color.line_strong)
-                        setOnClickListener {
-                            Voice(this@SetupActivity, NoEvents).fetchModel(lang.tag)
-                            text = getString(R.string.hold_on)
-                            isEnabled = false
-                        }
-                    }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(34f)))
+                    matches(installed, tag) -> row.addView(text("● " + getString(R.string.offline_ok), 12.5f, R.color.ok))
+                    tag in fetching -> row.addView(text(getString(R.string.hold_on), 12.5f, R.color.soft))
+                    matches(offered, tag) -> row.addView(pill(getString(R.string.offline_get), primary = false, enabled = true) {
+                        fetching.add(tag)
+                        Voice(this, NoEvents).fetchModel(tag)
+                        render()
+                    })
                     else -> row.addView(text(getString(R.string.offline_unknown), 12f, R.color.faint))
                 }
+                c.addView(row, lp(top = 12f))
             }
-            card.addView(row)
         }
-        content.addView(card.also { pad(it, top = 14f) })
+        content.addView(c, lp(top = 12f))
+    }
+
+    private fun tips() {
+        val c = card()
+        c.addView(text(getString(R.string.tips_title), 16f, R.color.ink, bold = true))
+        for (tip in listOf(R.string.tip_glide, R.string.tip_space, R.string.tip_delete, R.string.tip_mic, R.string.tip_lang)) {
+            c.addView(text("·  " + getString(tip), 13.5f, R.color.soft), lp(top = 8f))
+        }
+        content.addView(c, lp(top = 12f))
     }
 
     private object NoEvents : Voice.Events {
@@ -241,23 +271,80 @@ class SetupActivity : Activity() {
 
     // --- bits ----------------------------------------------------------------------
 
+    /** A rounded button: light for the step to do now, outlined otherwise. */
+    private fun pill(label: String, primary: Boolean, enabled: Boolean, onClick: () -> Unit) = TextView(this).apply {
+        text = label
+        textSize = 14f
+        typeface = Typeface.DEFAULT_BOLD
+        gravity = Gravity.CENTER
+        setPadding(px(18f), px(10f), px(18f), px(10f))
+        setTextColor(color(if (primary) R.color.void_ else if (enabled) R.color.ink else R.color.faint))
+        background = rounded(
+            if (primary) R.color.ink else R.color.raised,
+            20f,
+            if (primary) R.color.ink else R.color.line_strong,
+        )
+        isEnabled = enabled
+        alpha = if (enabled) 1f else 0.5f
+        setOnClickListener { onClick() }
+    }
+
     private fun text(s: String, size: Float, colorId: Int, bold: Boolean = false) = TextView(this).apply {
         text = s
         textSize = size
         setTextColor(color(colorId))
         if (bold) typeface = Typeface.DEFAULT_BOLD
-        setLineSpacing(0f, 1.15f)
+        setLineSpacing(0f, 1.2f)
     }
 
-    private fun pad(v: View, top: Float) {
-        v.layoutParams = (v.layoutParams as? LinearLayout.LayoutParams
-            ?: LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-            .apply { topMargin = px(top) }
-    }
+    private fun lp(top: Float, wrap: Boolean = false) = LinearLayout.LayoutParams(
+        if (wrap) ViewGroup.LayoutParams.WRAP_CONTENT else ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.WRAP_CONTENT,
+    ).apply { topMargin = px(top) }
 
     private fun rounded(fill: Int, radius: Float, stroke: Int? = null) = GradientDrawable().apply {
         setColor(color(fill))
         cornerRadius = radius * dp
         if (stroke != null) setStroke(px(1f), color(stroke))
+    }
+
+    /** Lays children out left to right, wrapping to the next line: the language chips. */
+    private class Flow(context: Context, private val gap: Int) : ViewGroup(context) {
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            val maxW = MeasureSpec.getSize(widthMeasureSpec)
+            var x = 0
+            var y = 0
+            var rowH = 0
+            for (i in 0 until childCount) {
+                val c = getChildAt(i)
+                measureChild(c, MeasureSpec.makeMeasureSpec(maxW, MeasureSpec.AT_MOST), MeasureSpec.UNSPECIFIED)
+                if (x > 0 && x + c.measuredWidth > maxW) {
+                    x = 0
+                    y += rowH + gap
+                    rowH = 0
+                }
+                x += c.measuredWidth + gap
+                rowH = maxOf(rowH, c.measuredHeight)
+            }
+            setMeasuredDimension(maxW, y + rowH)
+        }
+
+        override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+            val maxW = r - l
+            var x = 0
+            var y = 0
+            var rowH = 0
+            for (i in 0 until childCount) {
+                val c = getChildAt(i)
+                if (x > 0 && x + c.measuredWidth > maxW) {
+                    x = 0
+                    y += rowH + gap
+                    rowH = 0
+                }
+                c.layout(x, y, x + c.measuredWidth, y + c.measuredHeight)
+                x += c.measuredWidth + gap
+                rowH = maxOf(rowH, c.measuredHeight)
+            }
+        }
     }
 }

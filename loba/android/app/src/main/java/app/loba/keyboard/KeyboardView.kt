@@ -2,25 +2,40 @@ package app.loba.keyboard
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.StateListDrawable
 import android.os.Handler
 import android.os.Looper
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.text.TextUtils
 import android.view.Gravity
-import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
+import kotlin.math.abs
+import kotlin.math.hypot
 
 /**
  * The keyboard, drawn in code so there is one file to read.
  *
- * Top strip: the language (tap to switch), what the mic is hearing, and the
- * mic key. Below: letters or symbols. The mic key is the largest target on
- * the strip on purpose: it is the reason this keyboard exists.
+ * Top strip: the language (tap to switch), what the mic is hearing or the
+ * glide suggestions, and the mic key. Below: letters or symbols.
+ *
+ * Touch is handled by the whole key area, not key by key, which is what
+ * lets a finger glide across letters, slide along the space bar to move the
+ * cursor, swipe left from delete to remove words, and change its mind by
+ * sliding to the next key before lifting. The buzz happens on touch down,
+ * the moment the finger lands, not when it lifts.
  */
 @SuppressLint("ViewConstructor")
 class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(context) {
@@ -28,14 +43,22 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
     interface Keys {
         fun text(s: String)
         fun delete()
+        fun deleteWord()
+        fun moveCursor(by: Int)
         fun enter()
         fun space()
         fun mic()
         fun language()
         fun nextKeyboard()
+        /** A glide's path in key widths, for the service to decode and type. */
+        fun glide(path: List<Glide.Pt>, capitalise: Boolean)
+        fun pickSuggestion(word: String)
     }
 
     private enum class Shift { OFF, ONCE, LOCKED }
+    private enum class Kind { CHAR, SHIFT, DELETE, SPACE, OTHER }
+
+    private class Key(val view: View, val kind: Kind, val char: Char?, val onTap: () -> Unit)
 
     private val dp = resources.displayMetrics.density
     private fun px(v: Float) = (v * dp).toInt()
@@ -45,11 +68,23 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
     private var shift = Shift.ONCE
     private var lastShiftTap = 0L
     private var enterLabel = "↵"
+    private var spaceLabel = ""
+    /** Whether the current language glides (Chinese, Japanese, Korean don't). */
+    var glideEnabled = true
 
     private val langChip = TextView(context)
     private val status = TextView(context)
+    private val suggestions = LinearLayout(context)
+    private val suggestionsScroll = HorizontalScrollView(context)
     private val micKey = TextView(context)
+    private val area = KeyArea(context)
     private val rows = LinearLayout(context)
+    private val trail = Trail(context)
+    private val registry = ArrayList<Key>()
+
+    private val vibrator: Vibrator? =
+        (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
+    private val tick = VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
 
     init {
         orientation = VERTICAL
@@ -69,7 +104,7 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
             background = rounded(R.color.raised, 14f, R.color.line_strong)
             setPadding(px(12f), px(6f), px(12f), px(6f))
             setOnClickListener {
-                tap(it)
+                buzz()
                 keys.language()
             }
         }
@@ -80,23 +115,32 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
             ellipsize = TextUtils.TruncateAt.START
             setPadding(px(12f), 0, px(12f), 0)
         }
+        suggestions.orientation = HORIZONTAL
+        suggestionsScroll.apply {
+            isHorizontalScrollBarEnabled = false
+            addView(suggestions)
+            visibility = GONE
+        }
         micKey.apply {
             text = "🎙"
             textSize = 20f
             gravity = Gravity.CENTER
             contentDescription = context.getString(R.string.mic)
             setOnClickListener {
-                tap(it)
+                buzz()
                 keys.mic()
             }
         }
         strip.addView(langChip, LayoutParams(LayoutParams.WRAP_CONTENT, px(32f)))
         strip.addView(status, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        strip.addView(suggestionsScroll, LayoutParams(0, px(36f), 1f))
         strip.addView(micKey, LayoutParams(px(76f), px(40f)))
         addView(strip)
 
         rows.orientation = VERTICAL
-        addView(rows)
+        area.addView(rows, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+        area.addView(trail, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        addView(area)
         setListening(false)
         build()
     }
@@ -106,6 +150,7 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
     fun setLanguage(lang: Lang) {
         langChip.text = lang.short
         langChip.contentDescription = lang.name
+        spaceLabel = lang.name
         build()
     }
 
@@ -136,19 +181,50 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
     }
 
     fun setStatus(text: String) {
+        showSuggestions(emptyList())
         status.text = text
+    }
+
+    /** Glide alternatives; the first is what was typed, shown highlighted. */
+    fun showSuggestions(words: List<String>) {
+        suggestions.removeAllViews()
+        if (words.isEmpty()) {
+            suggestionsScroll.visibility = GONE
+            status.visibility = VISIBLE
+            return
+        }
+        status.visibility = GONE
+        suggestionsScroll.visibility = VISIBLE
+        words.forEachIndexed { i, w ->
+            suggestions.addView(TextView(context).apply {
+                text = w
+                textSize = 15f
+                setTextColor(color(if (i == 0) R.color.ink else R.color.soft))
+                if (i == 0) typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER
+                setPadding(px(14f), 0, px(14f), 0)
+                background = if (i == 0) rounded(R.color.raised, 16f) else null
+                setOnClickListener {
+                    buzz()
+                    if (i != 0) keys.pickSuggestion(w)
+                    showSuggestions(emptyList())
+                }
+            }, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT).apply {
+                marginStart = px(4f)
+            })
+        }
     }
 
     // --- layout -------------------------------------------------------------------
 
     private fun build() {
         rows.removeAllViews()
+        registry.clear()
         val upper = shift != Shift.OFF
-        val letters = listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
         if (!symbols) {
-            rows.addView(row(letters[0].map { charKey(it, upper) }))
-            rows.addView(row(letters[1].map { charKey(it, upper) }, inset = 0.5f))
-            rows.addView(row(listOf(shiftKey()) + letters[2].map { charKey(it, upper) } + deleteKey()))
+            rows.addView(row("qwertyuiop".map { charKey(it, upper) }))
+            rows.addView(row("asdfghjkl".map { charKey(it, upper) }, inset = 0.5f))
+            rows.addView(row(listOf(shiftKey()) + "zxcvbnm".map { charKey(it, upper) } + deleteKey()))
         } else {
             rows.addView(row("1234567890".map { charKey(it, false) }))
             rows.addView(row("@#$%&-+()/".map { charKey(it, false) }))
@@ -168,7 +244,7 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
                         keys.nextKeyboard()
                     },
                     charKey(',', false),
-                    key(langChip.contentDescription?.toString() ?: context.getString(R.string.space), weight = 4.2f, textSize = 13f, soft = true) {
+                    key(spaceLabel.ifEmpty { context.getString(R.string.space) }, weight = 4.2f, textSize = 13f, soft = true, kind = Kind.SPACE) {
                         keys.space()
                     },
                     charKey('.', false),
@@ -189,7 +265,7 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
 
     private fun charKey(c: Char, upper: Boolean): View {
         val label = if (upper) c.uppercaseChar().toString() else c.toString()
-        return key(label) {
+        return key(label, kind = Kind.CHAR, char = c) {
             keys.text(label)
             if (shift == Shift.ONCE) {
                 shift = Shift.OFF
@@ -204,7 +280,7 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
             Shift.ONCE -> "⬆"
             Shift.LOCKED -> "⇪"
         }
-        return key(label, weight = 1.4f, dark = shift == Shift.OFF) {
+        return key(label, weight = 1.4f, dark = shift == Shift.OFF, kind = Kind.SHIFT) {
             val now = System.currentTimeMillis()
             shift = when {
                 shift == Shift.LOCKED -> Shift.OFF
@@ -217,39 +293,8 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
         }
     }
 
-    private val repeat = Handler(Looper.getMainLooper())
-
-    /** Delete repeats while held, slowly at first, like every phone keyboard. */
-    @SuppressLint("ClickableViewAccessibility")
-    private fun deleteKey(): View {
-        val v = key("⌫", weight = 1.4f, dark = true, description = "Delete") {}
-        v.setOnClickListener(null)
-        var step: Runnable? = null
-        v.setOnTouchListener { view, e ->
-            when (e.action) {
-                MotionEvent.ACTION_DOWN -> {
-                    view.isPressed = true
-                    tap(view)
-                    keys.delete()
-                    var delay = 380L
-                    step = object : Runnable {
-                        override fun run() {
-                            keys.delete()
-                            delay = (delay * 0.8).toLong().coerceAtLeast(45L)
-                            repeat.postDelayed(this, delay)
-                        }
-                    }
-                    repeat.postDelayed(step!!, delay)
-                }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    view.isPressed = false
-                    step?.let { repeat.removeCallbacks(it) }
-                }
-            }
-            true
-        }
-        return v
-    }
+    private fun deleteKey(): View =
+        key("⌫", weight = 1.4f, dark = true, description = "Delete", kind = Kind.DELETE) { keys.delete() }
 
     private fun key(
         label: String,
@@ -258,34 +303,232 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
         soft: Boolean = false,
         textSize: Float = 21f,
         description: String? = null,
+        kind: Kind = Kind.OTHER,
+        char: Char? = null,
         onTap: () -> Unit,
     ): View {
         val face = TextView(context).apply {
             text = label
             this.textSize = textSize
             gravity = Gravity.CENTER
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
             setTextColor(color(if (soft) R.color.soft else R.color.ink))
             background = keyBackground(dark)
             contentDescription = description ?: label
+            isDuplicateParentStateEnabled = true
         }
-        return FrameLayout(context).apply {
+        val holder = FrameLayout(context).apply {
             setPadding(px(3f), px(4f), px(3f), px(4f))
             addView(face, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             layoutParams = LayoutParams(0, LayoutParams.MATCH_PARENT, weight)
-            setOnClickListener {
-                tap(it)
-                onTap()
+        }
+        registry.add(Key(holder, kind, char, onTap))
+        return holder
+    }
+
+    // --- touch ----------------------------------------------------------------------
+
+    private val repeat = Handler(Looper.getMainLooper())
+
+    /**
+     * Owns every touch on the keys. One gesture at a time: a tap (on the key
+     * under the finger when it lifts), a glide, a space-bar slide or a
+     * delete swipe. Touch-down buzzes at once and starts delete's repeat.
+     */
+    private inner class KeyArea(context: Context) : FrameLayout(context) {
+        private var down: Key? = null
+        private var pressed: Key? = null
+        private var downX = 0f
+        private var downY = 0f
+        private var lastX = 0f
+        private var gliding = false
+        private var slid = false
+        private var wordsDeleted = 0
+        private val path = ArrayList<Glide.Pt>()
+        private var repeatStep: Runnable? = null
+        private val loc = IntArray(2)
+        private val me = IntArray(2)
+        private val rect = Rect()
+
+        override fun onInterceptTouchEvent(ev: MotionEvent) = true
+
+        private fun keyWidth(): Float = rows.width / 10f
+
+        private fun keyAt(x: Float, y: Float): Key? {
+            getLocationOnScreen(me)
+            for (k in registry) {
+                k.view.getLocationOnScreen(loc)
+                rect.set(loc[0] - me[0], loc[1] - me[1], loc[0] - me[0] + k.view.width, loc[1] - me[1] + k.view.height)
+                if (rect.contains(x.toInt(), y.toInt())) return k
             }
-            // Let the pressed state reach the key face.
-            isClickable = true
-            face.isDuplicateParentStateEnabled = true
+            return null
+        }
+
+        private fun press(k: Key?) {
+            if (pressed === k) return
+            pressed?.view?.isPressed = false
+            pressed = k
+            k?.view?.isPressed = true
+        }
+
+        /** A touch point in the decoder's units: key widths, rows ROW apart. */
+        private fun unit(x: Float, y: Float): Glide.Pt {
+            val rowH = (rows.getChildAt(0)?.height ?: px(52f)).toFloat()
+            return Glide.Pt((x - rows.left) / keyWidth(), (y - rows.top) / rowH * Glide.ROW)
+        }
+
+        @SuppressLint("ClickableViewAccessibility")
+        override fun onTouchEvent(e: MotionEvent): Boolean {
+            val x = e.x
+            val y = e.y
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    val k = keyAt(x, y) ?: return true
+                    buzz()
+                    down = k
+                    press(k)
+                    downX = x
+                    downY = y
+                    lastX = x
+                    gliding = false
+                    slid = false
+                    wordsDeleted = 0
+                    path.clear()
+                    path.add(unit(x, y))
+                    if (k.kind == Kind.DELETE) startRepeat()
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val k = down ?: return true
+                    val kw = keyWidth()
+                    when (k.kind) {
+                        Kind.CHAR -> {
+                            path.add(unit(x, y))
+                            if (!gliding && glideEnabled && !symbols &&
+                                hypot(x - downX, y - downY) > 0.55f * kw && keyAt(x, y)?.let { it !== k } == true
+                            ) {
+                                gliding = true
+                                press(null)
+                                trail.start(downX, downY)
+                            }
+                            if (gliding) trail.add(x, y) else press(keyAt(x, y) ?: k)
+                        }
+                        Kind.SPACE -> {
+                            // Slide along the space bar to move the cursor.
+                            val step = 0.45f * kw
+                            val moves = ((x - lastX) / step).toInt()
+                            if (moves != 0 && (slid || abs(x - downX) > 0.3f * kw)) {
+                                slid = true
+                                keys.moveCursor(moves)
+                                lastX += moves * step
+                                buzz()
+                            }
+                        }
+                        Kind.DELETE -> {
+                            // Swipe left from delete: one word per step.
+                            val words = ((downX - x) / (0.8f * kw)).toInt()
+                            if (words > 0) stopRepeat()
+                            while (wordsDeleted < words) {
+                                keys.deleteWord()
+                                wordsDeleted++
+                                buzz()
+                            }
+                        }
+                        else -> press(keyAt(x, y) ?: k)
+                    }
+                }
+                MotionEvent.ACTION_UP -> {
+                    val k = down
+                    stopRepeat()
+                    when {
+                        k == null -> {}
+                        gliding -> {
+                            path.add(unit(x, y))
+                            trail.clear()
+                            keys.glide(path.toList(), shift != Shift.OFF)
+                            if (shift == Shift.ONCE) {
+                                shift = Shift.OFF
+                                build()
+                            }
+                        }
+                        k.kind == Kind.SPACE -> if (!slid) k.onTap()
+                        k.kind == Kind.DELETE -> {}
+                        else -> (pressed ?: k).onTap()
+                    }
+                    press(null)
+                    down = null
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    stopRepeat()
+                    trail.clear()
+                    press(null)
+                    down = null
+                }
+            }
+            return true
+        }
+
+        /** Held delete repeats, slowly at first, like every phone keyboard. */
+        private fun startRepeat() {
+            keys.delete()
+            var delay = 380L
+            repeatStep = object : Runnable {
+                override fun run() {
+                    keys.delete()
+                    delay = (delay * 0.8).toLong().coerceAtLeast(45L)
+                    repeat.postDelayed(this, delay)
+                }
+            }.also { repeat.postDelayed(it, delay) }
+        }
+
+        private fun stopRepeat() {
+            repeatStep?.let { repeat.removeCallbacks(it) }
+            repeatStep = null
         }
     }
 
-    private fun keyBackground(dark: Boolean): android.graphics.drawable.StateListDrawable {
+    /** The finger's trail while gliding: a soft steel line that follows it. */
+    private inner class Trail(context: Context) : View(context) {
+        private val p = Path()
+        private var active = false
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 5f * dp
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+            color = context.getColor(R.color.steel)
+            alpha = 170
+        }
+
+        fun start(x: Float, y: Float) {
+            p.reset()
+            p.moveTo(x, y)
+            active = true
+            invalidate()
+        }
+
+        fun add(x: Float, y: Float) {
+            p.lineTo(x, y)
+            invalidate()
+        }
+
+        fun clear() {
+            active = false
+            p.reset()
+            invalidate()
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            if (active) canvas.drawPath(p, paint)
+        }
+    }
+
+    // --- bits ----------------------------------------------------------------------
+
+    private fun keyBackground(dark: Boolean): StateListDrawable {
         val normal = rounded(if (dark) R.color.card else R.color.raised, 7f)
         val pressed = rounded(R.color.line_strong, 7f)
-        return android.graphics.drawable.StateListDrawable().apply {
+        return StateListDrawable().apply {
             addState(intArrayOf(android.R.attr.state_pressed), pressed)
             addState(intArrayOf(), normal)
         }
@@ -297,7 +540,8 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
         if (stroke != null) setStroke(px(1f), color(stroke))
     }
 
-    private fun tap(v: View) {
-        v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+    /** A short, crisp tick, straight from the vibrator: no waiting on the view system. */
+    private fun buzz() {
+        vibrator?.vibrate(tick)
     }
 }
