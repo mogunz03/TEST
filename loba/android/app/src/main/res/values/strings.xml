@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">L.O.B.A</string>
+    <string name="keyboard_name">L.O.B.A Keyboard</string>
+
+    <!-- Keyboard -->
+    <string name="mic">Speak</string>
+    <string name="listening">Listening…</string>
+    <string name="tap_to_finish">Tap to finish</string>
+    <string name="hold_on">One moment…</string>
+    <string name="no_speech">Didn\'t catch that. Tap the mic and try again.</string>
+    <string name="no_mic">Open the L.O.B.A app and allow the microphone.</string>
+    <string name="no_offline">This phone has no offline speech for %1$s yet. Open the L.O.B.A app to get it.</string>
+    <string name="downloading_lang">Getting offline speech for %1$s. Try again in a minute.</string>
+    <string name="voice_failed">Voice input stopped. Tap the mic to try again.</string>
+    <string name="space">space</string>
+    <string name="symbols">\?123</string>
+    <string name="letters">ABC</string>
+    <string name="switch_keyboard">Next keyboard</string>
+
+    <!-- Setup -->
+    <string name="setup_title">L.O.B.A Keyboard</string>
+    <string name="setup_lede">Type, or tap the mic and talk. Speech is turned into text on this phone; nothing is sent anywhere.</string>
+    <string name="step_enable">Turn on the keyboard</string>
+    <string name="step_enable_note">In the list, switch on L.O.B.A Keyboard. Android shows a standard warning for every keyboard; L.O.B.A keeps what you type on this phone.</string>
+    <string name="step_enable_action">Open keyboard settings</string>
+    <string name="step_switch">Make it your keyboard</string>
+    <string name="step_switch_note">Choose L.O.B.A Keyboard in the list that appears.</string>
+    <string name="step_switch_action">Choose keyboard</string>
+    <string name="step_mic">Allow the microphone</string>
+    <string name="step_mic_note">Needed for the mic key. Listening only happens while the mic key is on.</string>
+    <string name="step_mic_action">Allow</string>
+    <string name="step_langs">Languages you speak</string>
+    <string name="step_langs_note">The mic key listens in the first one; tap the language on the keyboard to switch.</string>
+    <string name="offline_ok">Works offline</string>
+    <string name="offline_get">Get offline speech</string>
+    <string name="offline_unknown">Offline speech not offered on this phone</string>
+    <string name="try_it">Try it here</string>
+    <string name="try_hint">Tap here, then type or tap the mic</string>
+    <string name="done">Done</string>
+</resources>

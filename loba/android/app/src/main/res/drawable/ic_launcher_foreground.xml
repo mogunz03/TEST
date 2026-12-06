@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The L.O.B.A mark: sound bars settling into a full stop. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="33" android:translateY="44">
+        <path android:fillColor="#E9ECF0" android:pathData="M0,3.5a1.8,1.8 0 0 1 3.6,0v13a1.8,1.8 0 0 1 -3.6,0z" />
+        <path android:fillColor="#E9ECF0" android:pathData="M8,6a1.8,1.8 0 0 1 3.6,0v8a1.8,1.8 0 0 1 -3.6,0z" />
+        <path android:fillColor="#E9ECF0" android:pathData="M16,7.8a1.8,1.8 0 0 1 3.6,0v4.4a1.8,1.8 0 0 1 -3.6,0z" />
+        <path android:fillColor="#E9ECF0" android:pathData="M24,9a1.8,1.8 0 0 1 3.6,0v2a1.8,1.8 0 0 1 -3.6,0z" />
+        <path android:fillColor="#B9C4D2" android:pathData="M36,10m-2.6,0a2.6,2.6 0 1 0 5.2,0a2.6,2.6 0 1 0 -5.2,0" />
+    </group>
+</vector>
