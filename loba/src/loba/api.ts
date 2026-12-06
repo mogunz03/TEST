@@ -142,6 +142,30 @@ export interface MeetingStatus {
   system_audio: boolean;
 }
 
+export interface SponsorPack {
+  id: string;
+  house: boolean;
+  brand: string;
+  headline: string;
+  body: string;
+  cta: string;
+  /** https or mailto. */
+  link: string;
+  media_kind: "none" | "image" | "video";
+  seconds: number;
+}
+
+export interface SponsorAd {
+  pack: SponsorPack;
+  /** Local copy, already checked against the signed hash. */
+  media_path: string | null;
+}
+
+export interface SponsorStatus {
+  free_days_left: number;
+  shown_today: boolean;
+}
+
 export const loba = {
   getConfig: () => invoke<LobaConfig>("loba_get_config"),
   setConfig: (config: LobaConfig) =>
@@ -189,4 +213,10 @@ export const loba = {
     invoke<Meeting>("loba_meeting_rename_voice", { id, voice, name }),
   openScreenRecordingSettings: () =>
     invoke<void>("loba_open_screen_recording_settings"),
+  /** Today's sponsor when one is due, else null. */
+  sponsorDue: () => invoke<SponsorAd | null>("loba_sponsor_due"),
+  /** Today's sponsor whatever the schedule (Settings, to try it). */
+  sponsorPreview: () => invoke<SponsorAd>("loba_sponsor_preview"),
+  sponsorShown: () => invoke<void>("loba_sponsor_shown"),
+  sponsorStatus: () => invoke<SponsorStatus>("loba_sponsor_status"),
 };

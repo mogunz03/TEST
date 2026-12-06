@@ -125,6 +125,26 @@
         "note": "Recording, transcription and pasting come from Handy by CJ Pais, used under the MIT License. Copyright (c) 2025 CJ Pais.",
         "source": "Handy on GitHub"
       }
+    },
+    "sponsor": {
+      "label": "Sponsors",
+      "how": {
+        "label": "How L.O.B.A stays free",
+        "note": "From your eighth day, one short sponsor a day shows here in the app. Never over your work, never while you dictate. Every ad is approved by hand, and the app only downloads it: nothing about you is sent."
+      },
+      "status": {
+        "label": "Today",
+        "freeDays_one": "Ads start in {{count}} day",
+        "freeDays_other": "Ads start in {{count}} days",
+        "shown": "Today's sponsor has been shown",
+        "waiting": "Today's sponsor hasn't shown yet"
+      },
+      "preview": {
+        "label": "See today's sponsor",
+        "note": "Shows it here now, without counting as today's.",
+        "action": "Show it",
+        "failed": "Couldn't load the sponsor"
+      }
     }
   },
   "cleanup": {
@@ -344,5 +364,11 @@
       "switched": "Now using {{model}}",
       "failed": "The download didn't start. Try again under Settings, Engine, Models."
     }
+  },
+  "sponsor": {
+    "label": "Sponsor",
+    "skip": "Skip",
+    "skipIn_one": "Skip in {{count}}",
+    "skipIn_other": "Skip in {{count}}"
   }
 }

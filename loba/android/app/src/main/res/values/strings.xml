@@ -49,4 +49,7 @@
     <string name="vibe_title">Vibration</string>
     <string name="vibe_note">How hard each key taps back. Pick one to feel it.</string>
     <string name="vibe_off">Off</string>
+    <string name="sponsor_label">Sponsor</string>
+    <string name="sponsor_skip">Skip</string>
+    <string name="sponsor_skip_in">Skip in %d</string>
 </resources>

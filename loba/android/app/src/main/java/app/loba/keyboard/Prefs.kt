@@ -51,6 +51,11 @@ class Prefs(context: Context) {
         get() = sp.getInt("haptics", 2).coerceIn(0, 5)
         set(value) = sp.edit().putInt("haptics", value.coerceIn(0, 5)).apply()
 
+    /** The last day a sponsor was shown (YYYY-MM-DD). */
+    var sponsorDay: String?
+        get() = sp.getString("sponsor_day", null)
+        set(value) = sp.edit().putString("sponsor_day", value).apply()
+
     /** Move to the next picked language; returns it. */
     fun nextLanguage(): String {
         val list = languages

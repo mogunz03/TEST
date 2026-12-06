@@ -21,6 +21,7 @@ pub mod pipeline;
 pub mod prompt;
 pub mod recording;
 pub mod screen_recording;
+pub mod sponsor;
 pub mod stats;
 pub mod styles;
 pub mod system_audio;

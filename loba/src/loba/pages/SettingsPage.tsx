@@ -9,6 +9,8 @@ import { useLoba } from "../useOllama";
 import { commands } from "@/bindings";
 import { Cleanup } from "./Cleanup";
 import { LanguagesGroup } from "../LanguagesGroup";
+import { loba, type SponsorAd, type SponsorStatus } from "../api";
+import { SponsorCard } from "../Sponsor";
 
 export type SettingsTab = "general" | "cleanup" | "engine";
 const TABS: SettingsTab[] = ["general", "cleanup", "engine"];
@@ -173,7 +175,87 @@ const General: React.FC = () => {
         </Row>
       </Group>
 
+      <Sponsors />
       <About />
+    </>
+  );
+};
+
+/** How the free app is paid for, and a way to see today's ad on demand. */
+const Sponsors: React.FC = () => {
+  const { t } = useTranslation("loba");
+  const [status, setStatus] = useState<SponsorStatus | null>(null);
+  const [ad, setAd] = useState<SponsorAd | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+
+  useEffect(() => {
+    loba
+      .sponsorStatus()
+      .then(setStatus)
+      .catch(() => {});
+  }, []);
+
+  const preview = async () => {
+    setLoading(true);
+    setFailed(null);
+    try {
+      setAd(await loba.sponsorPreview());
+    } catch (e) {
+      setFailed(String(e));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <>
+      <Group label={t("settings.sponsor.label")}>
+        <Row
+          label={t("settings.sponsor.how.label")}
+          note={t("settings.sponsor.how.note")}
+        >
+          {null}
+        </Row>
+        {status && (
+          <Row label={t("settings.sponsor.status.label")}>
+            <span className="text-[13px] text-soft">
+              {status.free_days_left > 0
+                ? t("settings.sponsor.status.freeDays", {
+                    count: status.free_days_left,
+                  })
+                : status.shown_today
+                  ? t("settings.sponsor.status.shown")
+                  : t("settings.sponsor.status.waiting")}
+            </span>
+          </Row>
+        )}
+        <Row
+          label={t("settings.sponsor.preview.label")}
+          note={
+            failed
+              ? `${t("settings.sponsor.preview.failed")}: ${failed}`
+              : t("settings.sponsor.preview.note")
+          }
+        >
+          <button
+            type="button"
+            className="loba-btn loba-btn-ghost"
+            disabled={loading || ad !== null}
+            onClick={preview}
+          >
+            {t("settings.sponsor.preview.action")}
+          </button>
+        </Row>
+      </Group>
+      {ad && (
+        <SponsorCard
+          ad={ad}
+          preview
+          className="mt-3"
+          onDone={() => setAd(null)}
+        />
+      )}
     </>
   );
 };

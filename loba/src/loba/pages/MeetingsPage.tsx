@@ -16,6 +16,7 @@ import {
 import { Empty, PageTitle, Segmented } from "../controls";
 import { useLoba } from "../useOllama";
 import { Markdown } from "../Markdown";
+import { SponsorCard, useDailySponsor } from "../Sponsor";
 import { clock, useMeetingStatus } from "../meetingStatus";
 
 export const MeetingsPage: React.FC = () => {
@@ -536,6 +537,7 @@ const Detail: React.FC<{
   summarizing: boolean;
   onBack: () => void;
 }> = ({ id, summarizing, onBack }) => {
+  const sponsor = useDailySponsor(summarizing);
   const { t, i18n } = useTranslation("loba");
   const [m, setM] = useState<Meeting | null>(null);
   const [confirm, setConfirm] = useState(false);
@@ -691,6 +693,15 @@ const Detail: React.FC<{
             </button>
           </div>
         </section>
+      )}
+
+      {/* The recap takes a while: the day's sponsor, if due, fills the wait. */}
+      {sponsor.ad && (
+        <SponsorCard
+          ad={sponsor.ad}
+          className="mb-3"
+          onDone={sponsor.dismiss}
+        />
       )}
 
       <section className="loba-card px-6 py-5">

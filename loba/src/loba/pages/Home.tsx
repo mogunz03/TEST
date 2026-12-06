@@ -8,6 +8,7 @@ import { useLoba } from "../useOllama";
 import { useLastRun } from "../lastRun";
 import { ShortcutField } from "../ShortcutDialog";
 import { Keys } from "../Keys";
+import { SponsorCard, useDailySponsor } from "../Sponsor";
 
 const partOfDay = () => {
   const h = new Date().getHours();
@@ -46,6 +47,7 @@ export const Home: React.FC<{
     };
   }, [refresh]);
 
+  const sponsor = useDailySponsor();
   const n = (v: number) => v.toLocaleString(i18n.language);
   const saved = stats?.minutes_saved ?? 0;
 
@@ -59,6 +61,8 @@ export const Home: React.FC<{
           ? t("home.sub.returning", { count: stats.days })
           : t("home.sub.first")}
       </p>
+
+      {sponsor.ad && <SponsorCard ad={sponsor.ad} onDone={sponsor.dismiss} />}
 
       {/* Totals. Four numbers, no charts: the point is a glance. */}
       <div className="mt-6 grid grid-cols-2 @min-[600px]:grid-cols-4 gap-2.5">

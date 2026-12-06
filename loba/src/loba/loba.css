@@ -239,3 +239,54 @@
   scrollbar-width: thin;
   scrollbar-color: var(--loba-line-strong) transparent;
 }
+
+/* Sponsor: a hairline that fills over the ad's length, then the card folds. */
+.loba-sponsor {
+  overflow: hidden;
+  max-height: 420px;
+  animation: loba-sponsor-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.loba-sponsor[data-closing="true"] {
+  animation: loba-sponsor-fold 360ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+.loba-sponsor-track {
+  height: 2px;
+  background: var(--loba-line);
+}
+.loba-sponsor-fill {
+  height: 100%;
+  width: 100%;
+  background: var(--loba-steel);
+  transform-origin: left;
+  transform: scaleX(0);
+  animation-name: loba-sponsor-fill;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@keyframes loba-sponsor-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes loba-sponsor-fill {
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes loba-sponsor-fold {
+  to {
+    opacity: 0;
+    max-height: 0;
+    margin-top: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loba-sponsor {
+    animation: none;
+  }
+  .loba-sponsor[data-closing="true"] {
+    animation: loba-sponsor-fold 1ms forwards;
+  }
+}

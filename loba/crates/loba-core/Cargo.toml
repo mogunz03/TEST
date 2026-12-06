@@ -15,6 +15,10 @@ reqwest = { version = "0.12", default-features = false, features = ["json"] }
 tokio = { version = "1.43.0", features = ["time"] }
 log = "0.4"
 specta = { version = "=2.0.0-rc.22", features = ["derive"] }
+# Sponsor ads: Ed25519 signature check and media hashes.
+ring = "0.17"
+base64 = "0.22"
+sha2 = "0.10"
 
 [dev-dependencies]
 tokio = { version = "1.43.0", features = ["macros", "rt-multi-thread", "net", "io-util", "time"] }

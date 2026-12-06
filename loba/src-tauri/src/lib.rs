@@ -792,6 +792,10 @@ pub fn run(cli_args: CliArgs) {
             loba::commands::loba_meeting_recap,
             loba::commands::loba_meeting_markdown,
             loba::commands::loba_open_screen_recording_settings,
+            loba::sponsor::loba_sponsor_due,
+            loba::sponsor::loba_sponsor_preview,
+            loba::sponsor::loba_sponsor_shown,
+            loba::sponsor::loba_sponsor_status,
         ])
         .events(collect_events![
             managers::history::HistoryUpdatePayload,

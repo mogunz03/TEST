@@ -6,6 +6,7 @@
 pub mod command;
 pub mod commands;
 pub mod meeting;
+pub mod sponsor;
 pub mod voices;
 mod watched;
 

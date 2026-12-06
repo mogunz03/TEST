@@ -1,6 +1,13 @@
 package app.loba.keyboard
 
 import android.Manifest
+import android.animation.ValueAnimator
+import android.content.ActivityNotFoundException
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.view.animation.LinearInterpolator
+import android.widget.FrameLayout
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -24,6 +31,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.core.animation.doOnEnd
 
 /**
  * Setup, in the order Android asks for it: turn the keyboard on, choose it,
@@ -47,6 +55,9 @@ class SetupActivity : Activity() {
     private var offered: Set<String> = emptySet()
     private var supportKnown = false
     private val fetching = HashSet<String>()
+    /** This visit's sponsor card, kept so a re-render doesn't restart it. */
+    private var sponsorView: View? = null
+    private val main = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -138,6 +149,7 @@ class SetupActivity : Activity() {
         }, LinearLayout.LayoutParams(px(56f), px(56f)))
         content.addView(text(getString(R.string.setup_title), 26f, R.color.ink, bold = true), lp(top = 16f))
         content.addView(text(getString(R.string.setup_lede), 15f, R.color.soft), lp(top = 6f))
+        sponsor()
 
         val steps = listOf(enabled(), chosen(), micAllowed())
         val done = steps.count { it }
@@ -297,6 +309,99 @@ class SetupActivity : Activity() {
             c.addView(text("·  " + getString(tip), 13.5f, R.color.soft), lp(top = 8f))
         }
         content.addView(c, lp(top = 12f))
+    }
+
+    // --- sponsor -------------------------------------------------------------------
+
+    private fun sponsor() {
+        val v = sponsorView ?: run {
+            val ad = Sponsor.dueToday(this, prefs) ?: return
+            prefs.sponsorDay = Sponsor.today()
+            sponsorCard(ad).also { sponsorView = it }
+        }
+        (v.parent as? ViewGroup)?.removeView(v)
+        content.addView(v, lp(top = 18f))
+    }
+
+    /**
+     * Inline, like any other card: a hairline fills over the ad's length,
+     * Skip appears after five seconds, and the card folds away at the end.
+     */
+    private fun sponsorCard(ad: Sponsor): View {
+        val c = card()
+        var folded = false
+        fun fold() {
+            if (folded) return
+            folded = true
+            val from = c.height
+            ValueAnimator.ofFloat(1f, 0f).apply {
+                duration = 360
+                addUpdateListener {
+                    val f = it.animatedValue as Float
+                    c.alpha = f
+                    c.layoutParams = c.layoutParams.apply { height = (from * f).toInt() }
+                }
+                doOnEnd {
+                    (c.parent as? ViewGroup)?.removeView(c)
+                    sponsorView = null
+                }
+                start()
+            }
+        }
+
+        val head = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        head.addView(
+            text(getString(R.string.sponsor_label).uppercase() + "  ·  " + ad.brand, 11f, R.color.faint).apply {
+                letterSpacing = 0.08f
+            },
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
+        )
+        val skip = text("", 12f, R.color.faint)
+        head.addView(skip)
+        var left = 5
+        val tick = object : Runnable {
+            override fun run() {
+                if (left > 0) {
+                    skip.text = getString(R.string.sponsor_skip_in, left)
+                    left--
+                    main.postDelayed(this, 1000)
+                } else {
+                    skip.text = getString(R.string.sponsor_skip)
+                    skip.setTextColor(color(R.color.soft))
+                    skip.setOnClickListener { fold() }
+                }
+            }
+        }
+        tick.run()
+        c.addView(head)
+
+        c.addView(text(ad.headline, 16f, R.color.ink, bold = true), lp(top = 10f))
+        if (ad.body.isNotBlank()) c.addView(text(ad.body, 13.5f, R.color.soft), lp(top = 6f))
+        c.addView(pill(ad.cta, primary = false, enabled = true) { open(ad.link) }, lp(top = 14f, wrap = true))
+
+        val track = FrameLayout(this).apply { setBackgroundColor(color(R.color.line)) }
+        val fill = View(this).apply {
+            setBackgroundColor(color(R.color.steel))
+            pivotX = 0f
+            scaleX = 0f
+        }
+        track.addView(fill, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        c.addView(track, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(2f)).apply { topMargin = px(16f) })
+        fill.animate().scaleX(1f).setDuration(ad.seconds * 1000L).setInterpolator(LinearInterpolator())
+            .withEndAction { fold() }.start()
+        return c
+    }
+
+    private fun open(link: String) {
+        val intent = if (link.startsWith("mailto:")) Intent(Intent.ACTION_SENDTO, Uri.parse(link))
+        else Intent(Intent.ACTION_VIEW, Uri.parse(link))
+        try {
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+        }
     }
 
     private object NoEvents : Voice.Events {

@@ -3360,6 +3360,7 @@ checksum = "11d3d7f243d5c5a8b9bb5d6dd2b1602c0cb0b9db1621bafc7ed66e35ff9fe092"
 name = "loba-core"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "block2",
  "core-foundation 0.10.1",
  "dispatch2",
@@ -3375,8 +3376,10 @@ dependencies = [
  "objc2-foundation",
  "objc2-screen-capture-kit",
  "reqwest 0.12.28",
+ "ring",
  "serde",
  "serde_json",
+ "sha2",
  "specta",
  "tokio",
 ]
