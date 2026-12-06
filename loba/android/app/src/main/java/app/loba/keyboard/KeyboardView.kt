@@ -2,6 +2,7 @@ package app.loba.keyboard
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
@@ -20,6 +21,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import kotlin.math.abs
@@ -67,7 +69,7 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
     private var symbols = false
     private var shift = Shift.ONCE
     private var lastShiftTap = 0L
-    private var enterLabel = "↵"
+    private var enterIcon = R.drawable.ic_enter
     private var spaceLabel = ""
     /** Whether the current language glides (Chinese, Japanese, Korean don't). */
     var glideEnabled = true
@@ -76,10 +78,9 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
     private val status = TextView(context)
     private val suggestions = LinearLayout(context)
     private val suggestionsScroll = HorizontalScrollView(context)
-    private val micKey = TextView(context)
+    private val micKey = ImageView(context)
     private val area = KeyArea(context)
     private val rows = LinearLayout(context)
-    private val trail = Trail(context)
     private val registry = ArrayList<Key>()
 
     private val vibrator: Vibrator? =
@@ -122,9 +123,8 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
             visibility = GONE
         }
         micKey.apply {
-            text = "🎙"
-            textSize = 20f
-            gravity = Gravity.CENTER
+            setImageResource(R.drawable.ic_mic)
+            scaleType = ImageView.ScaleType.CENTER
             contentDescription = context.getString(R.string.mic)
             setOnClickListener {
                 buzz()
@@ -138,9 +138,10 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
         addView(strip)
 
         rows.orientation = VERTICAL
+        // The key area is exactly as tall as its rows. (A full-size overlay
+        // child here once let it grow to half the screen.)
         area.addView(rows, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
-        area.addView(trail, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-        addView(area)
+        addView(area, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         setListening(false)
         build()
     }
@@ -154,8 +155,8 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
         build()
     }
 
-    fun setEnterLabel(label: String) {
-        enterLabel = label
+    fun setEnterIcon(icon: Int) {
+        enterIcon = icon
         build()
     }
 
@@ -175,7 +176,7 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
             20f,
             if (on) R.color.steel else R.color.line_strong,
         )
-        micKey.setTextColor(color(if (on) R.color.void_ else R.color.ink))
+        micKey.imageTintList = ColorStateList.valueOf(color(if (on) R.color.void_ else R.color.ink))
         status.setTextColor(color(if (on) R.color.ink else R.color.soft))
         if (!on && status.text == context.getString(R.string.listening)) status.text = ""
     }
@@ -240,7 +241,7 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
                         symbols = !symbols
                         build()
                     },
-                    key("🌐", weight = 1f, dark = true, description = context.getString(R.string.switch_keyboard)) {
+                    key("", weight = 1f, dark = true, icon = R.drawable.ic_globe, description = context.getString(R.string.switch_keyboard)) {
                         keys.nextKeyboard()
                     },
                     charKey(',', false),
@@ -248,7 +249,7 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
                         keys.space()
                     },
                     charKey('.', false),
-                    key(enterLabel, weight = 1.6f, dark = true, textSize = 16f) { keys.enter() },
+                    key("", weight = 1.6f, dark = true, icon = enterIcon, description = "Enter") { keys.enter() },
                 ),
             ),
         )
@@ -275,12 +276,12 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
     }
 
     private fun shiftKey(): View {
-        val label = when (shift) {
-            Shift.OFF -> "⇧"
-            Shift.ONCE -> "⬆"
-            Shift.LOCKED -> "⇪"
+        val icon = when (shift) {
+            Shift.OFF -> R.drawable.ic_shift
+            Shift.ONCE -> R.drawable.ic_shift_on
+            Shift.LOCKED -> R.drawable.ic_caps
         }
-        return key(label, weight = 1.4f, dark = shift == Shift.OFF, kind = Kind.SHIFT) {
+        return key("", weight = 1.4f, dark = shift == Shift.OFF, icon = icon, description = "Shift", kind = Kind.SHIFT) {
             val now = System.currentTimeMillis()
             shift = when {
                 shift == Shift.LOCKED -> Shift.OFF
@@ -294,7 +295,7 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
     }
 
     private fun deleteKey(): View =
-        key("⌫", weight = 1.4f, dark = true, description = "Delete", kind = Kind.DELETE) { keys.delete() }
+        key("", weight = 1.4f, dark = true, icon = R.drawable.ic_delete, description = "Delete", kind = Kind.DELETE) { keys.delete() }
 
     private fun key(
         label: String,
@@ -305,18 +306,32 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
         description: String? = null,
         kind: Kind = Kind.OTHER,
         char: Char? = null,
+        icon: Int? = null,
         onTap: () -> Unit,
     ): View {
-        val face = TextView(context).apply {
-            text = label
-            this.textSize = textSize
-            gravity = Gravity.CENTER
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-            setTextColor(color(if (soft) R.color.soft else R.color.ink))
-            background = keyBackground(dark)
-            contentDescription = description ?: label
-            isDuplicateParentStateEnabled = true
+        val face: View = if (icon != null) {
+            // Flat line icons, never emoji: emoji glyphs come out in colour
+            // and 3D on many phones.
+            ImageView(context).apply {
+                setImageResource(icon)
+                scaleType = ImageView.ScaleType.CENTER
+                imageTintList = ColorStateList.valueOf(color(R.color.ink))
+                background = keyBackground(dark)
+                contentDescription = description ?: label
+                isDuplicateParentStateEnabled = true
+            }
+        } else {
+            TextView(context).apply {
+                text = label
+                this.textSize = textSize
+                gravity = Gravity.CENTER
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+                setTextColor(color(if (soft) R.color.soft else R.color.ink))
+                background = keyBackground(dark)
+                contentDescription = description ?: label
+                isDuplicateParentStateEnabled = true
+            }
         }
         val holder = FrameLayout(context).apply {
             setPadding(px(3f), px(4f), px(3f), px(4f))
@@ -350,6 +365,46 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
         private val loc = IntArray(2)
         private val me = IntArray(2)
         private val rect = Rect()
+
+        // The glide trail, drawn over the keys by this view itself rather
+        // than by a separate full-size overlay.
+        private val trailPath = Path()
+        private var trailOn = false
+        private val trailPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 5f * dp
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+            color = context.getColor(R.color.steel)
+            alpha = 170
+        }
+
+        init {
+            setWillNotDraw(false)
+        }
+
+        override fun dispatchDraw(canvas: Canvas) {
+            super.dispatchDraw(canvas)
+            if (trailOn) canvas.drawPath(trailPath, trailPaint)
+        }
+
+        private fun trailStart(x: Float, y: Float) {
+            trailPath.reset()
+            trailPath.moveTo(x, y)
+            trailOn = true
+            invalidate()
+        }
+
+        private fun trailAdd(x: Float, y: Float) {
+            trailPath.lineTo(x, y)
+            invalidate()
+        }
+
+        private fun trailClear() {
+            trailOn = false
+            trailPath.reset()
+            invalidate()
+        }
 
         override fun onInterceptTouchEvent(ev: MotionEvent) = true
 
@@ -409,9 +464,9 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
                             ) {
                                 gliding = true
                                 press(null)
-                                trail.start(downX, downY)
+                                trailStart(downX, downY)
                             }
-                            if (gliding) trail.add(x, y) else press(keyAt(x, y) ?: k)
+                            if (gliding) trailAdd(x, y) else press(keyAt(x, y) ?: k)
                         }
                         Kind.SPACE -> {
                             // Slide along the space bar to move the cursor.
@@ -444,7 +499,7 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
                         k == null -> {}
                         gliding -> {
                             path.add(unit(x, y))
-                            trail.clear()
+                            trailClear()
                             keys.glide(path.toList(), shift != Shift.OFF)
                             if (shift == Shift.ONCE) {
                                 shift = Shift.OFF
@@ -460,7 +515,7 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
                 }
                 MotionEvent.ACTION_CANCEL -> {
                     stopRepeat()
-                    trail.clear()
+                    trailClear()
                     press(null)
                     down = null
                 }
@@ -484,42 +539,6 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
         private fun stopRepeat() {
             repeatStep?.let { repeat.removeCallbacks(it) }
             repeatStep = null
-        }
-    }
-
-    /** The finger's trail while gliding: a soft steel line that follows it. */
-    private inner class Trail(context: Context) : View(context) {
-        private val p = Path()
-        private var active = false
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = 5f * dp
-            strokeCap = Paint.Cap.ROUND
-            strokeJoin = Paint.Join.ROUND
-            color = context.getColor(R.color.steel)
-            alpha = 170
-        }
-
-        fun start(x: Float, y: Float) {
-            p.reset()
-            p.moveTo(x, y)
-            active = true
-            invalidate()
-        }
-
-        fun add(x: Float, y: Float) {
-            p.lineTo(x, y)
-            invalidate()
-        }
-
-        fun clear() {
-            active = false
-            p.reset()
-            invalidate()
-        }
-
-        override fun onDraw(canvas: Canvas) {
-            if (active) canvas.drawPath(p, paint)
         }
     }
 

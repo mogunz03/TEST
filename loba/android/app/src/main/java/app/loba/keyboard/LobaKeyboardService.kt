@@ -72,7 +72,7 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         applyLanguage(langOf(prefs.current))
-        view?.setEnterLabel(enterLabel(info))
+        view?.setEnterIcon(enterIcon(info))
         lastGlide = null
         view?.setStatus("")
         updateShift()
@@ -272,13 +272,16 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
         view?.autoShift(startsSentence(before))
     }
 
-    private fun enterLabel(info: EditorInfo?): String =
+    private fun enterIcon(info: EditorInfo?): Int =
         when ((info?.imeOptions ?: 0) and EditorInfo.IME_MASK_ACTION) {
-            EditorInfo.IME_ACTION_SEARCH -> "⌕"
-            EditorInfo.IME_ACTION_SEND -> "➤"
-            EditorInfo.IME_ACTION_GO -> "→"
-            EditorInfo.IME_ACTION_NEXT -> "⇥"
-            EditorInfo.IME_ACTION_DONE -> "✓"
-            else -> "↵"
+            EditorInfo.IME_ACTION_SEARCH -> R.drawable.ic_search
+            EditorInfo.IME_ACTION_SEND -> R.drawable.ic_send
+            EditorInfo.IME_ACTION_GO -> R.drawable.ic_go
+            EditorInfo.IME_ACTION_NEXT -> R.drawable.ic_next
+            EditorInfo.IME_ACTION_DONE -> R.drawable.ic_done
+            else -> R.drawable.ic_enter
         }
+
+    /** Never take over the whole screen (Android does in landscape by default). */
+    override fun onEvaluateFullscreenMode(): Boolean = false
 }

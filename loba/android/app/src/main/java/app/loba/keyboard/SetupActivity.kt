@@ -188,10 +188,20 @@ class SetupActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        head.addView(text(if (done) "✓" else "$n", 13f, if (done) R.color.ok else R.color.soft, bold = true).apply {
-            gravity = Gravity.CENTER
-            background = rounded(R.color.raised, 13f, if (done) R.color.ok else R.color.line_strong)
-        }, LinearLayout.LayoutParams(px(26f), px(26f)))
+        val badge: View = if (done) {
+            ImageView(this).apply {
+                setImageResource(R.drawable.ic_done)
+                imageTintList = android.content.res.ColorStateList.valueOf(color(R.color.ok))
+                setPadding(px(4f), px(4f), px(4f), px(4f))
+                background = rounded(R.color.raised, 13f, R.color.ok)
+            }
+        } else {
+            text("$n", 13f, R.color.soft, bold = true).apply {
+                gravity = Gravity.CENTER
+                background = rounded(R.color.raised, 13f, R.color.line_strong)
+            }
+        }
+        head.addView(badge, LinearLayout.LayoutParams(px(26f), px(26f)))
         head.addView(
             text(title, 16f, if (done) R.color.soft else R.color.ink, bold = true),
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = px(12f) },

@@ -42,8 +42,8 @@
     <string name="tips_title">How to use it</string>
     <string name="tip_glide">Glide: slide across the letters of a word without lifting. If it guessed wrong, tap the right word on the strip.</string>
     <string name="tip_space">Slide your thumb along the space bar to move the cursor.</string>
-    <string name="tip_delete">Swipe left from ⌫ to delete whole words.</string>
-    <string name="tip_mic">Tap 🎙 and talk. Tap again, or pause, and the text goes in.</string>
+    <string name="tip_delete">Swipe left from the delete key to remove whole words.</string>
+    <string name="tip_mic">Tap the mic key and talk. Tap again, or pause, and the text goes in.</string>
     <string name="tip_lang">Tap the language at the top left to switch.</string>
     <string name="credits">Glide word lists: FrequencyWords by Hermit Dave, MIT License.</string>
 </resources>
