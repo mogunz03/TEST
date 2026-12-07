@@ -106,4 +106,4 @@ Made once and kept in GitHub as two repository secrets
 Keep your own copy somewhere safe (a password manager). If it is ever lost,
 Google can reset the upload key from Play Console; the app itself is not lost.
 Certificate SHA-256:
-`CA:0E:32:25:F0:6F:FD:18:EB:3A:55:25:BF:F9:0C:B3:38:48:E3:BB:5B:C2:8A:B5:33:47:FE:89:AE:E2:9A:A2`
+`1B:84:60:10:61:AD:74:A2:71:1B:39:D9:88:FD:AB:32:6A:32:AE:95:6B:3D:CB:B5:19:75:98:F8:24:F4:24:51`
