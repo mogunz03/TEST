@@ -116,9 +116,9 @@
       },
       "version": "Version",
       "support": {
-        "label": "Support L.O.B.A",
-        "note": "It's free and stays free. If it saves you time, you can chip in whatever feels right.",
-        "action": "Chip in"
+        "label": "Share L.O.B.A",
+        "note": "It's free and stays free. If it saves you time, pass it on to someone who'd like it.",
+        "action": "Open the page"
       },
       "handy": {
         "label": "Built on Handy",

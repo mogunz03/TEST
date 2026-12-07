@@ -394,15 +394,7 @@ Signups for the free download go to the **L.O.B.A** contact list in Resend
 (segment id `dd3203fe-7e5b-4d93-81fd-f2129232648d`), and each gets a short
 email with the download link from Asmbly <reach@asmbly.tech> (the verified
 `asmbly.tech` domain). Replies land in the reach@asmbly.tech inbox.
-`site/loba-page/` is the page drafted in the Sift page's layout, to be
-rebuilt inside the asmbly-store repo.
-
-`site/loba-download.html` is a self-contained block for the product page: a
-$1 to $25 slider, "Pay $N and download" through Stripe Checkout, and "Skip
-this time", which downloads straight away. Set `dmgUrl` and
-`checkoutEndpoint` in its `LOBA_DOWNLOAD` config.
-
-`site/loba-checkout.ts` is the server side: one function that creates the
-Checkout session for the chosen amount (whole dollars, $1 to $500). It needs
-`STRIPE_SECRET_KEY`, `LOBA_SUCCESS_URL` and `LOBA_CANCEL_URL`, and runs as a
-Next.js route, a Netlify function, or behind any `fetch` handler.
+The page itself is `/loba` in the asmbly-store repo. L.O.B.A is free: there
+is no payment option. Sponsors apply at asmbly.store/loba-sponsor and are
+approved in that site's Admin page (table `loba_sponsors`); see the sponsor
+notes in `crates/loba-core/src/sponsor.rs`.

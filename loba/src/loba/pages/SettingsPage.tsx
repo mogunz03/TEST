@@ -260,9 +260,8 @@ const Sponsors: React.FC = () => {
   );
 };
 
-/** Where "Support L.O.B.A" goes: the download page with the pay-what-you-want
- *  slider. Point it at the product page itself once that has its own URL. */
-const SUPPORT_URL = "https://asmbly.store";
+/** Where "Share L.O.B.A" goes: the free download page, to pass on. */
+const SUPPORT_URL = "https://asmbly.store/loba";
 
 /** Version and the credit Handy's MIT license asks for. The license text
  *  itself ships in the app bundle (Resources/LICENSE-Handy.txt). */
