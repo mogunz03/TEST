@@ -62,7 +62,7 @@
   }
 
   .bcn-left-{{ section.id }} {
-    position: {% if section.settings.pin_info %}sticky{% else %}static{% endif %};
+    position: sticky;
     top: 40px;
     display: flex;
     flex-direction: column;
@@ -1315,13 +1315,6 @@
       "id": "close_label",
       "label": "Overlay close label",
       "default": "CLOSE"
-    },
-    {
-      "type": "checkbox",
-      "id": "pin_info",
-      "label": "Desktop: keep the name, sizes and Add to Cart pinned while the photos scroll",
-      "info": "Off = the whole info column scrolls away with the page. Phones are never pinned.",
-      "default": true
     },
     {
       "type": "checkbox",
