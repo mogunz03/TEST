@@ -238,15 +238,19 @@
     .gf .gf__inner { gap: 8px; }
     .gf .gf__copyright { display: none; }
     .gf .gf__menu { padding: 14px 0; }
+    /* newsletter and social icons sit in the middle of the screen on phones */
     .gf .gf__row2 {
       display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
+      flex-direction: column;
+      justify-content: center;
       align-items: center;
-      gap: 8px 12px;
-      text-align: left;
+      gap: 10px;
+      text-align: center;
     }
-    .gf .gf__newsletter input[type="email"] { width: 150px; }
+    .gf .gf__newsletter { justify-content: center; justify-self: center; width: 100%; max-width: 280px; }
+    .gf .gf__newsletter input[type="email"] { width: 100%; flex: 1 1 auto; text-align: center; }
+    .gf .gf__socials { justify-content: center; justify-self: center; }
+    .gf .gf__news-msg { margin-left: 0; width: 100%; text-align: center; }
   }
 {% endstyle %}
 

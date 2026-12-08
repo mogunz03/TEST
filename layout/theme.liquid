@@ -149,6 +149,26 @@
       {{ content_for_layout }}
     </main>
 
+    <script>
+      /* Links typed with a full address on another DAUZE domain (dauze.store, Dauze.store...) are
+         pointed at the domain the visitor is on, so a stale address in a menu, a product
+         description or a page can never lead to "not found". */
+      (function () {
+        var own = location.hostname.toLowerCase();
+        var stale = /^(www\.)?dauze\.(store|shop|com)$/i;
+        function fix(a) {
+          try {
+            if (!a || !a.hostname || !stale.test(a.hostname) || a.hostname.toLowerCase() === own) return;
+            a.setAttribute('href', a.pathname + a.search + a.hash);
+            a.removeAttribute('target');
+          } catch (e) {}
+        }
+        document.addEventListener('pointerdown', function (e) { fix(e.target.closest && e.target.closest('a[href]')); }, true);
+        document.addEventListener('focusin', function (e) { fix(e.target.closest && e.target.closest('a[href]')); }, true);
+        document.addEventListener('DOMContentLoaded', function () { document.querySelectorAll('a[href]').forEach(fix); });
+      })();
+    </script>
+
     {% render 'search-modal' %}
 
     {% if settings.quick_add or settings.mobile_quick_add %}

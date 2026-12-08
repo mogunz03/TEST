@@ -437,12 +437,12 @@
             </div>
             <div class="ai-pill-header__submenu">
               {% for child_link in link.links %}
-                <a href="{{ child_link.url }}" class="ai-pill-header__submenu-link">{{ child_link.title }}</a>
+                <a href="{% render 'dauze-link', link: child_link %}" class="ai-pill-header__submenu-link">{% if child_link.title == 'Feed' %}Gallery{% else %}{{ child_link.title }}{% endif %}</a>
               {% endfor %}
             </div>
           {% else %}
-            <a href="{{ link.url }}" class="ai-pill-header__nav-link">
-              <span>{{ link.title }}</span>
+            <a href="{% render 'dauze-link', link: link %}" class="ai-pill-header__nav-link">
+              <span>{% if link.title == 'Feed' %}Gallery{% else %}{{ link.title }}{% endif %}</span>
             </a>
           {% endif %}
         </div>

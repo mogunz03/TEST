@@ -24,10 +24,13 @@
     endunless
   endif
 
-  if href contains '://dauze.' or href contains '.dauze.'
+  assign href_lower = href | downcase
+  if href_lower contains '://dauze.' or href_lower contains '.dauze.'
     assign after_scheme = href | split: '://' | last
     assign host = after_scheme | split: '/' | first
-    if host != request.host
+    assign host_lower = host | downcase
+    assign current_host = request.host | downcase
+    if host_lower != current_host
       assign href = after_scheme | remove_first: host
       if href == blank
         assign href = '/'
