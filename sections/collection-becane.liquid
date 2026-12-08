@@ -220,7 +220,7 @@
     background: none; border: none; padding: 0; color: inherit;
     display: inline-flex; align-items: center;
   }
-  .bcoll__wishlist-{{ section.id }} svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 1.5; }
+  .bcoll__wishlist-{{ section.id }} svg { width: 12px; height: 12px; }
 
   /* DENSITY SLIDER (top right): how many products per row */
   .bcoll__right-{{ section.id }} {
@@ -323,7 +323,7 @@
     width: 16px; height: 16px;
     display: flex; align-items: center; justify-content: center;
   }
-  .bcoll__drawer-close-{{ section.id }} svg { width: 100%; height: 100%; stroke: currentColor; fill: none; stroke-width: 2; }
+  .bcoll__drawer-close-{{ section.id }} svg { width: 100%; height: 100%; }
 
   .bcoll__drawer-body-{{ section.id }} {
     flex: 1;
@@ -498,7 +498,14 @@
 
   /* SHAPE: soft corners (tokens in snippets/dauze-tokens.liquid) */
   .bcoll__btn-primary-{{ section.id }},
-  .bcoll__btn-secondary-{{ section.id }} { border-radius: var(--dz-radius-sm, 8px); }
+  .bcoll__btn-secondary-{{ section.id }},
+  .bcoll__refine-{{ section.id }} { border-radius: var(--dz-r-ctl, 8px); }
+  .bcoll__filter-list-{{ section.id }} input[type="checkbox"] { border-radius: 3px; }
+  @media (hover: hover) {
+    .bcoll__btn-primary-{{ section.id }}:hover { background: var(--dz-brand, #ef5000); color: #fff; opacity: 1; }
+    .bcoll__refine-{{ section.id }}:hover,
+    .bcoll__btn-secondary-{{ section.id }}:hover { border-color: var(--dz-brand, #ef5000); color: var(--dz-brand, #ef5000); }
+  }
   .bcoll__empty-{{ section.id }} { border-radius: var(--dz-radius-md, 12px); overflow: hidden; }
   .bcoll__drawer-{{ section.id }} { border-radius: 0 var(--dz-radius-lg, 16px) var(--dz-radius-lg, 16px) 0; }
 {% endstyle %}
@@ -570,9 +577,7 @@
           <a class="bcoll__card-{{ section.id }}" href="{{ product.url }}">
             {%- if section.settings.show_wishlist_icon -%}
               <span class="bcoll__wishlist-{{ section.id }}" aria-hidden="true">
-                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor">
-                  <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
-                </svg>
+                {% render 'dauze-icon', name: 'bookmark' %}
               </span>
             {%- endif -%}
             <div class="bcoll__card-img-{{ section.id }}">
@@ -639,10 +644,7 @@
     <div class="bcoll__drawer-head-{{ section.id }}">
       <h2 class="bcoll__drawer-title-{{ section.id }}">{{ section.settings.refine_label }}</h2>
       <button type="button" class="bcoll__drawer-close-{{ section.id }}" data-bcoll-close-drawer aria-label="Close">
-        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-          <line x1="18" y1="6" x2="6" y2="18"/>
-          <line x1="6" y1="6" x2="18" y2="18"/>
-        </svg>
+        {% render 'dauze-icon', name: 'close' %}
       </button>
     </div>
 

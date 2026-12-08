@@ -1,0 +1,37 @@
+{% doc %}
+  DAUZE icon set. One drawing language for every interface icon: 24px grid, a hairline stroke
+  that keeps the same thickness at every size (non-scaling), round ends, no fills.
+  The stroke rules live in snippets/dauze-tokens.liquid (.dz-ico).
+
+  @param {string} name - search | user | bag | menu | close | chevron | arrow-right | arrow-left | bookmark | plus | minus
+  @param {string} [class] - extra class names for the <svg>
+
+  @example
+  {% render 'dauze-icon', name: 'search' %}
+{% enddoc %}
+<svg class="dz-ico{% if class != blank %} {{ class }}{% endif %}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  {%- case name -%}
+    {%- when 'search' -%}
+      <circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.6 15.6 20.5 20.5"></path>
+    {%- when 'user' -%}
+      <circle cx="12" cy="8.5" r="3.5"></circle><path d="M5 20c.7-3.4 3.4-5.2 7-5.2s6.3 1.8 7 5.2"></path>
+    {%- when 'bag' -%}
+      <path d="M5.5 8.5h13l1 12h-15l1-12Z"></path><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"></path>
+    {%- when 'menu' -%}
+      <path d="M4 8.5h16M9 15.5h11"></path>
+    {%- when 'close' -%}
+      <path d="M6 6l12 12M18 6 6 18"></path>
+    {%- when 'chevron' -%}
+      <path d="M7 10l5 5 5-5"></path>
+    {%- when 'arrow-right' -%}
+      <path d="M4 12h16M14.5 6.5 20 12l-5.5 5.5"></path>
+    {%- when 'arrow-left' -%}
+      <path d="M20 12H4M9.5 6.5 4 12l5.5 5.5"></path>
+    {%- when 'bookmark' -%}
+      <path d="M7 4h10v16l-5-3.5L7 20V4Z"></path>
+    {%- when 'plus' -%}
+      <path d="M12 5v14M5 12h14"></path>
+    {%- when 'minus' -%}
+      <path d="M5 12h14"></path>
+  {%- endcase -%}
+</svg>

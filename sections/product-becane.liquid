@@ -62,7 +62,7 @@
   }
 
   .bcn-left-{{ section.id }} {
-    position: sticky;
+    position: {% if section.settings.pin_info %}sticky{% else %}static{% endif %};
     top: 40px;
     display: flex;
     flex-direction: column;
@@ -186,6 +186,61 @@
     font-family: var(--bcn-font-mono); text-align: center;
   }
 
+  /* Size / colour chips: soft corners, same family as the bottom bar; one row at every width */
+  .bcn-variant-list-{{ section.id }} {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .bcn-variant-option-{{ section.id }} {
+    position: relative;
+    padding: 8px 14px;
+    border: 1px solid var(--bcn-hairline);
+    border-radius: var(--dz-r-ctl, 8px);
+    min-width: 44px;
+    justify-content: center;
+  }
+  .bcn-variant-option-{{ section.id }}.has-qty { border-color: var(--bcn-fg); color: var(--bcn-fg); }
+  .bcn-variant-option-{{ section.id }}.is-selected {
+    border-color: var(--bcn-fg);
+    background: var(--bcn-fg);
+    color: var(--bcn-bg);
+  }
+  .bcn-variant-option-{{ section.id }}.is-selected .bcn-size-pill-{{ section.id }} { color: inherit; }
+  .bcn-variant-option-{{ section.id }}.is-selected .bcn-swatch-{{ section.id }} { border-color: var(--bcn-bg); }
+  /* how many of this size are in the order so far */
+  .bcn-variant-option-{{ section.id }}[data-count]::after {
+    content: attr(data-count);
+    position: absolute; top: -7px; right: -7px;
+    min-width: 16px; height: 16px; padding: 0 4px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 8px;
+    background: var(--bcn-accent); color: #fff;
+    font-size: 9px; font-weight: 700; letter-spacing: 0; line-height: 1;
+  }
+
+  /* quantity: next to the sizes, one count per size */
+  .bcn-qty-{{ section.id }} { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-top: 4px; }
+  .bcn-qty__stepper-{{ section.id }} {
+    display: inline-flex; align-items: center;
+    border: 1px solid var(--bcn-hairline);
+    border-radius: var(--dz-r-ctl, 8px);
+  }
+  .bcn-qty__stepper-{{ section.id }} button {
+    width: 34px; height: 34px; padding: 0; border: 0; background: none; cursor: pointer;
+    color: var(--bcn-fg); font-size: 14px; line-height: 1; border-radius: var(--dz-r-ctl, 8px);
+  }
+  .bcn-qty__stepper-{{ section.id }} button:disabled { opacity: 0.3; cursor: default; }
+  .bcn-qty__val-{{ section.id }} { min-width: 28px; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .bcn-bag-{{ section.id }} {
+    margin: 0; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--bcn-muted);
+  }
+  .bcn-bag-{{ section.id }} strong { color: var(--bcn-fg); font-weight: 700; }
+  .bcn-msg-{{ section.id }} { margin: 8px 0 0; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--bcn-accent); }
+  .bcn-msg-{{ section.id }}[hidden],
+  .bcn-qty-{{ section.id }}[hidden],
+  .bcn-bag-{{ section.id }}[hidden] { display: none; }
+
   .bcn-accordions-{{ section.id }} { display: flex; flex-direction: column; }
 
   .bcn-acc-{{ section.id }} { border: none; }
@@ -261,6 +316,7 @@
     color: var(--bcn-fg); text-decoration: none;
   }
   .bcn-back-{{ section.id }}:hover { color: var(--bcn-accent); }
+  .bcn-back__ico-{{ section.id }} { width: 14px; height: 14px; display: block; }
 
   /* desktop: an ordinary block right under the description. (Phones keep the fixed bar, see the media query.) */
   .bcn-atc-sticky-{{ section.id }} { position: static; margin: 0; }
@@ -272,11 +328,15 @@
     font-family: var(--bcn-font-heading);
     font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
     text-transform: uppercase; cursor: pointer;
-    transition: opacity 0.2s ease;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 
-  .bcn-atc-{{ section.id }}:hover { opacity: 0.85; }
   .bcn-atc-{{ section.id }}:disabled { background: var(--bcn-muted); cursor: not-allowed; opacity: 1; }
+  .bcn-atc-{{ section.id }}:focus-visible { outline: 2px solid var(--bcn-accent); outline-offset: 2px; }
+  .bcn-atc-{{ section.id }}:active:not(:disabled) { background: var(--dz-brand, #ef5000); color: #fff; }
+  @media (hover: hover) {
+    .bcn-atc-{{ section.id }}:hover:not(:disabled) { background: var(--dz-brand, #ef5000); color: #fff; }
+  }
 
 
   /* enable scroll snap on the page while this section is in view.
@@ -438,34 +498,7 @@
       width: auto;
     }
 
-    /* Size and other variant lists: render as a horizontal row of pills */
-    .bcn-variant-list-{{ section.id }} {
-      flex-direction: row;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .bcn-variant-option-{{ section.id }} {
-      padding: 8px 14px;
-      border: 1px solid var(--bcn-hairline);
-      min-width: 44px;
-      justify-content: center;
-    }
-    .bcn-variant-option-{{ section.id }}.is-selected {
-      border-color: var(--bcn-fg);
-      background: var(--bcn-fg);
-      color: var(--bcn-bg);
-    }
-    .bcn-variant-option-{{ section.id }}.is-selected .bcn-size-pill-{{ section.id }} { color: inherit; }
-    .bcn-variant-option-{{ section.id }}.is-selected .bcn-swatch-{{ section.id }} { border-color: var(--bcn-bg); }
-
-    /* ATC: full-width, anchored above the footer */
-    .bcn-atc-sticky-{{ section.id }} {
-      position: fixed;
-      bottom: calc(var(--bcn-footer-h, 140px) + 12px);
-      left: 20px;
-      right: 20px;
-      z-index: 90;
-    }
+    /* ATC: full width, in place under the description (it no longer follows the scroll) */
     .bcn-atc-{{ section.id }} {
       width: 100%;
       justify-content: space-between;
@@ -479,7 +512,7 @@
   /* SHAPE: soft corners (tokens in snippets/dauze-tokens.liquid) */
   .bcn-atc-{{ section.id }},
   .bcn-size-pill-{{ section.id }},
-  .bcn-media-badge-{{ section.id }} { border-radius: var(--dz-radius-sm, 8px); }
+  .bcn-media-badge-{{ section.id }} { border-radius: var(--dz-r-ctl, 8px); }
   .bcn-media-item-{{ section.id }},
   .bcn-media-item-{{ section.id }} video,
   .bcn-media-item-{{ section.id }} iframe,
@@ -522,7 +555,7 @@
   {%- if section.settings.show_back_button -%}
     <div class="bcn-backrow-{{ section.id }}">
       <a class="bcn-back-{{ section.id }}" href="{{ back_url }}" data-bcn-back>
-        <svg width="14" height="10" viewBox="0 0 14 10" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M13 5H1M5 1 1 5l4 4"/></svg>
+        <span class="bcn-back__ico-{{ section.id }}">{% render 'dauze-icon', name: 'arrow-left' %}</span>
         <span>{{ section.settings.back_label }}</span>
       </a>
     </div>
@@ -557,6 +590,7 @@
         <button type="button" class="bcn-atc-{{ section.id }}" data-bcn-atc {% unless current_variant.available or size_pending %}disabled{% endunless %}>
           <span data-bcn-atc-label>{% if size_pending %}{{ section.settings.select_size_label }}{% elsif current_variant.available %}{{ section.settings.atc_label }}{% else %}{{ section.settings.soldout_label }}{% endif %}</span>
         </button>
+        <p class="bcn-msg-{{ section.id }}" data-bcn-msg role="status" hidden></p>
       </div>
 
       {%- if product.media.size > 0 -%}
@@ -586,6 +620,22 @@
 
       <form action="{{ routes.cart_add_url }}" method="post" enctype="multipart/form-data" id="bcn-form-{{ section.id }}" data-bcn-form>
         <input type="hidden" name="id" value="{{ current_variant.id }}" data-bcn-variant-id>
+
+        {%- assign has_size_option = false -%}
+        {%- for option in product.options_with_values -%}
+          {%- assign opt_lower = option.name | downcase -%}
+          {%- if opt_lower contains 'size' or opt_lower contains 'taille' -%}{%- assign has_size_option = true -%}{%- endif -%}
+        {%- endfor -%}
+        {%- capture qty_block -%}
+          <div class="bcn-qty-{{ section.id }}" data-bcn-qty-wrap hidden>
+            <div class="bcn-qty__stepper-{{ section.id }}" role="group" aria-label="Quantity">
+              <button type="button" data-bcn-qty-dec aria-label="Fewer">&minus;</button>
+              <span class="bcn-qty__val-{{ section.id }}" data-bcn-qty-val aria-live="polite">1</span>
+              <button type="button" data-bcn-qty-inc aria-label="More">+</button>
+            </div>
+            <p class="bcn-bag-{{ section.id }}" data-bcn-bag hidden></p>
+          </div>
+        {%- endcapture -%}
 
         {%- for option in product.options_with_values -%}
           {%- assign option_name_lower = option.name | downcase -%}
@@ -629,8 +679,10 @@
                 </li>
               {%- endfor -%}
             </ul>
+            {%- if is_size -%}{{ qty_block }}{%- endif -%}
           </div>
         {%- endfor -%}
+        {%- unless has_size_option -%}{{ qty_block }}{%- endunless -%}
       </form>
 
       <div class="bcn-accordions-{{ section.id }}">
@@ -743,6 +795,13 @@
     const variantInput = root.querySelector('[data-bcn-variant-id]');
     const atcButtons = root.querySelectorAll('[data-bcn-atc]');
     const priceLabels = root.querySelectorAll('[data-bcn-atc-price], [data-bcn-price-label]');
+    const msgEl = root.querySelector('[data-bcn-msg]');
+    const qtyWrap = root.querySelector('[data-bcn-qty-wrap]');
+    const qtyVal = root.querySelector('[data-bcn-qty-val]');
+    const qtyDec = root.querySelector('[data-bcn-qty-dec]');
+    const qtyInc = root.querySelector('[data-bcn-qty-inc]');
+    const bagEl = root.querySelector('[data-bcn-bag]');
+    const MAX_QTY = 20;
     const firstAvail = productData.variants.find(v => v.available) || productData.variants[0];
     let selectedOptions = firstAvail.options.slice();
 
@@ -754,48 +813,107 @@
     let sizeChosen = !needsSize || {{ has_variant_param }};
     const sizeGroup = root.querySelector('[data-bcn-size-group]');
 
-    function findVariant() {
-      return productData.variants.find(v =>
-        v.options.every((opt, i) => opt === selectedOptions[i])
-      );
+    // The order being built: variant id -> pieces. With sizes the visitor can add several sizes
+    // (L x2 and M x1 is three pieces); a product without sizes is one line with one quantity.
+    const lines = new Map();
+    let flashing = false;
+
+    function findVariant(opts) {
+      const o = opts || selectedOptions;
+      return productData.variants.find(v => v.options.every((opt, i) => opt === o[i]));
+    }
+    const qtyOf = (v) => (v && lines.get(v.id)) || 0;
+    const totalQty = () => { let n = 0; lines.forEach(q => { n += q; }); return n; };
+
+    function showMsg(text) {
+      if (!msgEl) return;
+      msgEl.textContent = text || '';
+      msgEl.hidden = !text;
+    }
+    function setLabel(text, disabled) {
+      atcButtons.forEach(b => {
+        b.disabled = !!disabled;
+        const lbl = b.querySelector('[data-bcn-atc-label]');
+        if (lbl) lbl.textContent = text;
+      });
     }
 
     function updateUI() {
       const v = findVariant();
+      const total = totalQty();
+
       root.querySelectorAll('[data-bcn-option-value]').forEach(btn => {
         const pos = parseInt(btn.dataset.bcnOptionPosition, 10) - 1;
         const val = btn.dataset.bcnOptionValue;
         btn.classList.toggle('is-selected', selectedOptions[pos] === val && (pos !== sizeIdx || sizeChosen));
+        // pieces already in the order for this size (with the colour currently shown)
+        let count = 0;
+        if (pos === sizeIdx) {
+          const probe = selectedOptions.slice(); probe[pos] = val;
+          count = qtyOf(findVariant(probe));
+        }
+        if (count > 0) { btn.dataset.count = count; } else { btn.removeAttribute('data-count'); }
+        btn.classList.toggle('has-qty', count > 0);
       });
-      if (!v) {
-        atcButtons.forEach(b => {
-          b.disabled = true;
-          const lbl = b.querySelector('[data-bcn-atc-label]');
-          if (lbl) lbl.textContent = 'UNAVAILABLE';
-        });
+
+      if (v) {
+        variantInput.value = v.id;
+        const priceStr = formatMoney(v.price);
+        priceLabels.forEach(el => { el.textContent = priceStr; });
+      }
+
+      // quantity stepper: shown once a (buyable) size is chosen
+      if (qtyWrap) {
+        const show = !!v && v.available && sizeChosen;
+        qtyWrap.hidden = !show;
+        if (show) {
+          const q = needsSize ? qtyOf(v) : (qtyOf(v) || 1);
+          qtyVal.textContent = q;
+          qtyDec.disabled = needsSize ? q <= 0 : q <= 1;
+          qtyInc.disabled = q >= MAX_QTY;
+        }
+      }
+      if (bagEl) {
+        if (needsSize && total > 0) {
+          const parts = [];
+          lines.forEach((q, id) => {
+            const lv = productData.variants.find(x => x.id === id);
+            if (lv && q > 0) parts.push((lv.public_title || lv.title) + ' &times; ' + q);
+          });
+          bagEl.innerHTML = parts.join(' &middot; ') + ' &mdash; <strong>' + total + (total === 1 ? ' piece' : ' pieces') + '</strong>';
+          bagEl.hidden = false;
+        } else {
+          bagEl.hidden = true;
+        }
+      }
+
+      if (flashing) return; // "Added" is on screen
+      if (!v) { setLabel('UNAVAILABLE', true); return; }
+
+      if (needsSize && total === 0) {
+        if (sizeChosen && !v.available) { setLabel(SOLDOUT_LABEL, true); }
+        else { setLabel(SELECT_SIZE_LABEL, false); }
         return;
       }
-      variantInput.value = v.id;
-      const priceStr = formatMoney(v.price);
-      priceLabels.forEach(el => { el.textContent = priceStr; });
-      if (!sizeChosen) {
-        atcButtons.forEach(b => {
-          b.disabled = false;
-          const lbl = b.querySelector('[data-bcn-atc-label]');
-          if (lbl) lbl.textContent = SELECT_SIZE_LABEL;
-        });
-        return; // nothing is written to the address bar until a size is chosen
-      }
-      if (sizeGroup) sizeGroup.classList.remove('is-prompt');
-      atcButtons.forEach(b => {
-        b.disabled = !v.available;
-        const lbl = b.querySelector('[data-bcn-atc-label]');
-        if (lbl) lbl.textContent = v.available ? ATC_LABEL : SOLDOUT_LABEL;
-      });
-      if (window.history && history.replaceState) {
+      if (!needsSize && !v.available) { setLabel(SOLDOUT_LABEL, true); return; }
+      if (sizeGroup && total > 0) sizeGroup.classList.remove('is-prompt');
+      setLabel(ATC_LABEL, false);
+      showMsg('');
+
+      if (sizeChosen && window.history && history.replaceState) {
         const url = new URL(window.location.href);
         url.searchParams.set('variant', v.id);
         history.replaceState({}, '', url.toString());
+      }
+    }
+
+    function setQty(v, q) {
+      if (!v) return;
+      q = Math.max(0, Math.min(MAX_QTY, q));
+      if (needsSize) {
+        if (q === 0) lines.delete(v.id); else lines.set(v.id, q);
+      } else {
+        lines.clear(); lines.set(v.id, Math.max(1, q));
       }
     }
 
@@ -804,9 +922,23 @@
         const pos = parseInt(btn.dataset.bcnOptionPosition, 10) - 1;
         selectedOptions[pos] = btn.dataset.bcnOptionValue;
         if (pos === sizeIdx) sizeChosen = true;
+        const v = findVariant();
+        if (v && v.available && sizeChosen) {
+          // a newly picked size starts at one piece; a size already in the order keeps its count
+          if (needsSize) { if (!qtyOf(v)) setQty(v, 1); }
+          else setQty(v, qtyOf(v) || 1);
+        }
+        showMsg('');
         updateUI();
       });
     });
+    if (qtyDec) qtyDec.addEventListener('click', () => { const v = findVariant(); const cur = needsSize ? qtyOf(v) : (qtyOf(v) || 1); setQty(v, cur - 1); updateUI(); });
+    if (qtyInc) qtyInc.addEventListener('click', () => { const v = findVariant(); const cur = needsSize ? qtyOf(v) : (qtyOf(v) || 1); setQty(v, cur + 1); updateUI(); });
+
+    { // a visitor who arrives on a specific variant starts with one piece of it
+      const v0 = findVariant();
+      if (sizeChosen && v0 && v0.available) setQty(v0, 1);
+    }
     updateUI();
 
     const currentIndexEl = root.querySelector('[data-bcn-current-index]');
@@ -954,12 +1086,13 @@
       if (head) head.addEventListener('click', () => acc.classList.toggle('is-open'));
     });
 
-    const form = root.querySelector('[data-bcn-form]');
     atcButtons.forEach(btn => {
       btn.addEventListener('click', async (e) => {
         e.preventDefault();
-        if (btn.disabled) return;
-        if (!sizeChosen) {
+        if (btn.disabled || flashing) return;
+        const items = [];
+        lines.forEach((q, id) => { if (q > 0) items.push({ id: id, quantity: q }); });
+        if (!items.length) {
           // no size yet: take the visitor to the sizes instead of adding one for them
           if (sizeGroup) {
             sizeGroup.classList.add('is-prompt');
@@ -969,24 +1102,26 @@
           }
           return;
         }
-        const formData = new FormData(form);
         try {
           const res = await fetch('{{ routes.cart_add_url }}.js', {
             method: 'POST',
-            body: formData,
-            headers: { 'Accept': 'application/json' }
+            body: JSON.stringify({ items: items }),
+            headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' }
           });
-          if (!res.ok) throw new Error('Cart add failed');
-          const lbl = btn.querySelector('[data-bcn-atc-label]');
-          if (lbl) {
-            const orig = lbl.textContent;
-            lbl.textContent = ATC_SUCCESS;
-            setTimeout(() => { lbl.textContent = orig; }, 1400);
+          if (!res.ok) {
+            let reason = '';
+            try { const data = await res.json(); reason = data.description || data.message || ''; } catch (err) { /* not JSON */ }
+            showMsg(reason || 'Could not add to cart');
+            return;
           }
+          flashing = true;
+          setLabel(ATC_SUCCESS, false);
+          if (needsSize) { lines.clear(); sizeChosen = false; }
           document.dispatchEvent(new CustomEvent('cart:refresh'));
+          setTimeout(() => { flashing = false; updateUI(); }, 1400);
         } catch (err) {
           console.error('[bcn] cart add failed', err);
-          window.location.href = '{{ routes.cart_url }}';
+          showMsg('Could not add to cart');
         }
       });
     });
@@ -1180,6 +1315,13 @@
       "id": "close_label",
       "label": "Overlay close label",
       "default": "CLOSE"
+    },
+    {
+      "type": "checkbox",
+      "id": "pin_info",
+      "label": "Desktop: keep the name, sizes and Add to Cart pinned while the photos scroll",
+      "info": "Off = the whole info column scrolls away with the page. Phones are never pinned.",
+      "default": true
     },
     {
       "type": "checkbox",

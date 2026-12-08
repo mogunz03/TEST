@@ -40,7 +40,7 @@
     font-family: var(--bc-font-b);
     min-height: 80vh;
     min-height: 80dvh;
-    padding: 100px 24px 140px;
+    padding: 100px 24px 24px; /* room above the footer is reserved page-wide (global-footer) */
     box-sizing: border-box;
   }
 
@@ -50,13 +50,13 @@
 
   /* EMPTY STATE */
   .bcart__empty-{{ section.id }} {
-    max-width: 600px;
-    margin: 80px auto;
-    text-align: center;
+    max-width: 1200px;
+    margin: 40px auto;
+    text-align: left;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 32px;
+    align-items: flex-start;
+    gap: 24px;
   }
   .bcart__empty-eyebrow-{{ section.id }} {
     font-family: var(--bc-font-mono);
@@ -85,9 +85,11 @@
     letter-spacing: 0.1em; text-transform: uppercase;
     text-decoration: none;
     cursor: pointer;
-    transition: opacity 0.2s ease;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
-  .bcart__btn-{{ section.id }}:hover { opacity: 0.85; }
+  @media (hover: hover) {
+    .bcart__btn-{{ section.id }}:hover { background: var(--dz-brand, #ef5000); color: #fff; }
+  }
 
   /* FILLED STATE */
   .bcart__wrap-{{ section.id }} {
@@ -237,14 +239,18 @@
     border-top: 1px solid var(--bc-hairline);
     display: flex;
     flex-direction: column;
-    align-items: flex-end;
+    align-items: stretch;
     gap: 24px;
+    width: 100%;
+    max-width: 380px;
+    margin-left: auto;   /* desktop: summary sits at the right; everything inside reads left to right */
+    text-align: left;
   }
   .bcart__totals-{{ section.id }} {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    min-width: 280px;
+    width: 100%;
   }
   .bcart__row-{{ section.id }} {
     display: flex;
@@ -293,24 +299,29 @@
   .bcart__note-{{ section.id }} textarea:focus { border-color: var(--bc-fg); }
 
   .bcart__checkout-{{ section.id }} {
-    display: block;
+    display: flex; align-items: center; justify-content: space-between; gap: 24px;
     width: 100%;
-    max-width: 380px;
-    background: var(--bc-btn-bg);
-    color: var(--bc-btn-fg);
+    background: var(--dz-brand, #ef5000);
+    color: #fff;
     border: none;
-    padding: 16px;
+    padding: 16px 20px;
     font-family: var(--bc-font-h);
     font-size: 11px; font-weight: 700;
     letter-spacing: 0.1em; text-transform: uppercase;
-    text-align: center;
+    text-align: left;
     cursor: pointer;
-    transition: opacity 0.2s ease;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
-  .bcart__checkout-{{ section.id }}:hover { opacity: 0.85; }
+  .bcart__checkout__ico-{{ section.id }} { width: 16px; height: 16px; display: block; flex-shrink: 0; }
+  .bcart__checkout-{{ section.id }}:focus-visible { outline: 2px solid var(--bc-fg); outline-offset: 2px; }
+  @media (hover: hover) {
+    .bcart__checkout-{{ section.id }}:hover { background: var(--bc-fg); color: var(--bc-bg); }
+  }
+  .bcart__checkout-{{ section.id }}:active { background: var(--bc-fg); color: var(--bc-bg); }
   .bcart__continue-{{ section.id }} {
     display: inline-block;
-    margin-top: 12px;
+    align-self: flex-start;
+    margin-top: 0;
     font-family: var(--bc-font-h);
     font-size: 10px;
     font-weight: 700;
@@ -319,25 +330,20 @@
     color: var(--bc-muted);
     text-decoration: underline;
     text-underline-offset: 3px;
-    text-align: center;
-    width: 100%;
-    max-width: 380px;
+    text-align: left;
   }
   .bcart__continue-{{ section.id }}:hover { color: var(--bc-fg); }
 
   @media screen and (max-width: 900px) {
-    #bcart-{{ section.id }} { padding: 60px 16px 100px; }
+    #bcart-{{ section.id }} { padding: 60px 16px 24px; }
     .bcart__item-{{ section.id }} {
       grid-template-columns: 80px 1fr;
       gap: 16px;
     }
     .bcart__item-img-{{ section.id }} { width: 80px; }
-    .bcart__qty-{{ section.id }} { grid-column: 2; }
+    .bcart__qty-{{ section.id }} { grid-column: 2; justify-self: start; }
     .bcart__item-price-{{ section.id }} { grid-column: 2; text-align: left; }
-    .bcart__summary-{{ section.id }} { align-items: stretch; }
-    .bcart__totals-{{ section.id }} { width: 100%; }
-    .bcart__checkout-{{ section.id }},
-    .bcart__continue-{{ section.id }} { max-width: 100%; }
+    .bcart__summary-{{ section.id }} { max-width: none; margin-left: 0; }
   }
 
   /* SHAPE: soft corners (tokens in snippets/dauze-tokens.liquid) */
@@ -345,10 +351,9 @@
   .bcart__checkout-{{ section.id }},
   .bcart__continue-{{ section.id }},
   .bcart__qty-{{ section.id }},
-  .bcart__note-{{ section.id }} { border-radius: var(--dz-radius-sm, 8px); }
+  .bcart__note-{{ section.id }} { border-radius: var(--dz-r-ctl, 8px); }
   .bcart__item-img-{{ section.id }},
   .bcart__item-img-{{ section.id }} img,
-  .bcart__summary-{{ section.id }},
   .bcart__empty-{{ section.id }} { border-radius: var(--dz-radius-md, 12px); overflow: hidden; }
 {% endstyle %}
 
@@ -450,7 +455,8 @@
           </div>
 
           <button type="submit" name="checkout" class="bcart__checkout-{{ section.id }}">
-            {{ section.settings.checkout_label }}
+            <span>{{ section.settings.checkout_label }}</span>
+            <span class="bcart__checkout__ico-{{ section.id }}">{% render 'dauze-icon', name: 'arrow-right' %}</span>
           </button>
           <a class="bcart__continue-{{ section.id }}" href="{{ routes.all_products_collection_url }}">{{ section.settings.continue_label }}</a>
         </div>

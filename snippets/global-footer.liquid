@@ -59,13 +59,11 @@
     underneath it. Reserve the footer's measured height (--gf-h, set in the script below)
     plus a clear strip, at the end of the content area. Applies to every page that scrolls,
     except framed text pages (they size themselves) and the home loop.
-    On phones the footer sits in the normal page flow, so nothing needs reserving.
+    The same footer (fixed, blurred) is used on every page and every screen size.
   */
   {%- unless template.name == 'index' -%}
-  @media screen and (min-width: 901px) {
-    .content-for-layout:not(.dz-frame) {
-      padding-bottom: calc(var(--gf-h, 190px) + var(--dz-bottom-gap, 56px));
-    }
+  .content-for-layout:not(.dz-frame) {
+    padding-bottom: calc(var(--gf-h, 190px) + var(--dz-bottom-gap, 56px));
   }
   {%- endunless -%}
 
@@ -89,6 +87,16 @@
     opacity: {{ footer_opacity }};
     z-index: -1;
   }
+
+  {%- comment -%}
+    Home: the page behind the footer is photography, so the blur is tinted dark with white text.
+    Every other page is light, so the same blurred bar is tinted light with dark text
+    (same glass as the bottom menu). Same shape, size, blur and position everywhere.
+  {%- endcomment -%}
+  {%- unless template.name == 'index' -%}
+  .gf { color: #0a0a0a; }
+  .gf::before { background: #ffffff; opacity: 0.45; }
+  {%- endunless -%}
 
   .gf__inner {
     display: flex;
@@ -182,6 +190,7 @@
     cursor: pointer;
     padding: 6px 4px;
     line-height: 1;
+    width: 28px; height: 28px;
   }
   .gf__newsletter button:hover { color: {{ accent_color }}; }
   .gf__news-msg {
@@ -223,47 +232,25 @@
       overflow-x: visible;
     }
     .gf__menu a { font-size: 10px; }
-    .gf__row2 {
-      grid-template-columns: 1fr;
-      gap: 12px;
-      text-align: center;
-    }
-    .gf__copyright,
-    .gf__newsletter,
-    .gf__socials { justify-self: center; }
-    .gf__newsletter input[type="email"] { width: 200px; }
-
-    /* The fixed footer used to cover ~40% of a phone screen on every page. */
-
-    /* Normal pages: sit at the end of the content like a regular footer.
-       Solid background, because there is no imagery behind it to blend with. */
-    .gf--flow {
-      position: relative;
-      isolation: isolate;
-      padding: 32px 5vw calc(32px + {{ pill_clearance }}px + env(safe-area-inset-bottom, 0px));
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
-    }
-    .gf--flow::before { opacity: 1; }
-
-    /* Homepage is an infinite loop, so the footer has to stay fixed there.
-       Keep it to two slim rows so the hero stays visible. */
-    .gf:not(.gf--flow) { padding-top: 10px; padding-bottom: calc(10px + {{ pill_clearance }}px); }
-    .gf:not(.gf--flow) .gf__inner { gap: 8px; }
-    .gf:not(.gf--flow) .gf__copyright { display: none; }
-    .gf:not(.gf--flow) .gf__menu { padding: 14px 0; }
-    .gf:not(.gf--flow) .gf__row2 {
+    /* Slim two-row footer on phones, the same on every page (it stays fixed and blurred
+       like on the home page, so it never turns into a solid black block). */
+    .gf { padding-top: 10px; padding-bottom: calc(10px + {{ pill_clearance }}px); }
+    .gf .gf__inner { gap: 8px; }
+    .gf .gf__copyright { display: none; }
+    .gf .gf__menu { padding: 14px 0; }
+    .gf .gf__row2 {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 8px 12px;
+      text-align: left;
     }
-    .gf:not(.gf--flow) .gf__newsletter input[type="email"] { width: 150px; }
+    .gf .gf__newsletter input[type="email"] { width: 150px; }
   }
 {% endstyle %}
 
-<footer class="gf{% unless template.name == 'index' or framed %} gf--flow{% endunless %}" role="contentinfo">
+<footer class="gf" role="contentinfo">
   <div class="gf__inner">
 
     <ul class="gf__menu">
@@ -297,7 +284,7 @@
                aria-label="Email"
                required
                autocomplete="email">
-        <button type="submit" aria-label="Subscribe">→</button>
+        <button type="submit" aria-label="Subscribe">{% render 'dauze-icon', name: 'arrow-right' %}</button>
 
         {%- if form.posted_successfully? -%}
           <span class="gf__news-msg is-success">{{ newsletter_success_msg }}</span>

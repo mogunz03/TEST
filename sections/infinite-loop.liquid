@@ -138,7 +138,7 @@
     cursor: pointer;
     transition: opacity 0.2s ease;
   }
-  .il-btn-{{ section.id }}:hover { opacity: 0.85; }
+  @media (hover: hover) { .il-btn-{{ section.id }}:hover { background: var(--dz-brand, #ef5000); color: #fff; opacity: 1; } }
 
   .il-grid-{{ section.id }} {
     position: relative; z-index: 3;
@@ -197,7 +197,7 @@
   }
 
   /* SHAPE: soft corners (tokens in snippets/dauze-tokens.liquid) */
-  .il-btn-{{ section.id }} { border-radius: var(--dz-radius-sm, 8px); }
+  .il-btn-{{ section.id }} { border-radius: var(--dz-r-ctl, 8px); }
   .il-card-{{ section.id }},
   .il-card__img-{{ section.id }},
   .il-card__img-{{ section.id }} img { border-radius: var(--dz-radius-md, 12px); overflow: hidden; }
