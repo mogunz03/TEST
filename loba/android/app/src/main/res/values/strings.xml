@@ -52,4 +52,8 @@
     <string name="sponsor_label">Sponsor</string>
     <string name="sponsor_skip">Skip</string>
     <string name="sponsor_skip_in">Skip in %d</string>
+    <string name="learn_title">Word suggestions</string>
+    <string name="learn_note">The keyboard remembers which word you tend to type after which, so it can suggest the next one. That list stays on this phone and is never sent anywhere. Password and email fields are never learned.</string>
+    <string name="learn_forget">Forget what it learned</string>
+    <string name="learn_forgotten">Cleared. It starts again from the common words.</string>
 </resources>

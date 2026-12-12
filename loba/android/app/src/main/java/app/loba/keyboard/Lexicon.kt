@@ -30,6 +30,13 @@ class Lexicon(val words: List<Pair<String, Long>>) {
         sortedFreqs = LongArray(entries.size) { entries[it].value.second }
     }
 
+    /** The most common words, best first: the fallback for a next-word guess. */
+    private val ranked: List<String> by lazy {
+        sortedWords.indices.sortedByDescending { sortedFreqs[it] }.map { sortedWords[it] }
+    }
+
+    fun top(limit: Int): List<String> = ranked.take(limit)
+
     fun contains(typed: String): Boolean = byBase.containsKey(Glide.baseLetters(typed))
 
     /** The dictionary spelling of a typed word ("tres" → "très"), if any. */

@@ -172,6 +172,7 @@ class SetupActivity : Activity() {
         }
         languages()
         vibration()
+        learning()
         tips()
 
         content.addView(text(getString(R.string.try_it), 12.5f, R.color.faint, bold = true), lp(top = 28f))
@@ -301,6 +302,28 @@ class SetupActivity : Activity() {
         c.addView(row, lp(top = 14f))
         content.addView(c, lp(top = 12f))
     }
+
+    /** What the keyboard keeps about your typing, and how to clear it. */
+    private fun learning() {
+        val c = card()
+        c.addView(text(getString(R.string.learn_title), 16f, R.color.ink, bold = true))
+        c.addView(text(getString(R.string.learn_note), 13.5f, R.color.soft), lp(top = 8f))
+        c.addView(
+            pill(getString(R.string.learn_forget), primary = false, enabled = true) {
+                Learned.get(this).clear()
+                toastForgotten = true
+                render()
+            },
+            lp(top = 14f, wrap = true),
+        )
+        if (toastForgotten) {
+            c.addView(text(getString(R.string.learn_forgotten), 12.5f, R.color.ok), lp(top = 10f))
+            toastForgotten = false
+        }
+        content.addView(c, lp(top = 12f))
+    }
+
+    private var toastForgotten = false
 
     private fun tips() {
         val c = card()

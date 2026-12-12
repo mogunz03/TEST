@@ -3,6 +3,7 @@ package app.loba.keyboard
 import android.Manifest
 import android.content.pm.PackageManager
 import android.inputmethodservice.InputMethodService
+import android.text.InputType
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
@@ -34,10 +35,19 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
     /** The last glided word, so a suggestion can replace it. */
     private var lastGlide: String? = null
 
+    /** What the keyboard learns from your typing (word pairs, on this phone only). */
+    private val learned by lazy { Learned.get(this) }
+    /** The word finished just before the current one, lowercased; null at the start or after punctuation. */
+    private var previousWord: String? = null
+    /** False in password and email fields: nothing typed there is learned. */
+    private var learning = false
+    private var commitsSinceSave = 0
+
     override fun onCreate() {
         super.onCreate()
         prefs = Prefs(this)
         voice = Voice(this, this)
+        loader.execute { learned.load() }
     }
 
     override fun onCreateInputView(): View {
@@ -87,12 +97,16 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
         lastGlide = null
         pendingCorrection = null
         autocorrected = null
+        learning = !isSensitive(info)
+        previousWord = null
         view?.setStatus("")
+        showNext()
         updateShift()
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
         if (voice.active) voice.cancel()
+        loader.execute { learned.save() }
         super.onFinishInputView(finishingInput)
     }
 
@@ -108,8 +122,55 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
         currentInputConnection?.commitText(s, 1)
         lastGlide = null
         autocorrected = null
-        if (s.length == 1 && s[0].isLetter()) suggest() else clearSuggestions()
+        val letter = s.length == 1 && s[0].isLetter()
+        val inWord = letter || s == "'"
+        if (!inWord) previousWord = null
+        if (inWord) suggest() else showNext()
         updateShift()
+    }
+
+    /**
+     * Remember a finished word, and learn that it followed the one before.
+     * Only plain words count: numbers, symbols and mixed text break the chain.
+     */
+    private fun commitWord(raw: String) {
+        val w = raw.lowercase()
+        if (w.isEmpty() || !w.all { it.isLetter() || it == '\'' }) {
+            previousWord = null
+            return
+        }
+        val before = previousWord
+        if (learning && before != null) learned.record(before, w)
+        previousWord = w
+        if (learning && ++commitsSinceSave >= 10) {
+            commitsSinceSave = 0
+            loader.execute { learned.save() }
+        }
+    }
+
+    /** Next-word guesses for the cursor after a space: what you usually type next, then common words. */
+    private fun showNext() {
+        val learnedNext = if (learning) learned.after(previousWord, 3) else emptyList()
+        val common = lexicon()?.top(5).orEmpty()
+        val words = (learnedNext + common).distinct().take(3)
+        if (words.isEmpty()) clearSuggestions() else view?.showSuggestions(words, bold = -1)
+    }
+
+    /** Password, PIN and email fields: the keyboard learns nothing there. */
+    private fun isSensitive(info: EditorInfo?): Boolean {
+        val type = info?.inputType ?: return false
+        if ((type and InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_NUMBER) {
+            return (type and InputType.TYPE_MASK_VARIATION) == InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        }
+        if ((type and InputType.TYPE_MASK_CLASS) != InputType.TYPE_CLASS_TEXT) return false
+        return when (type and InputType.TYPE_MASK_VARIATION) {
+            InputType.TYPE_TEXT_VARIATION_PASSWORD,
+            InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+            InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
+            InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+            InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS -> true
+            else -> false
+        }
     }
 
     // --- suggestions while typing -------------------------------------------------
@@ -138,7 +199,7 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
         val lex = lexicon()
         val word = currentWord()
         if (lex == null || word.isEmpty()) {
-            clearSuggestions()
+            showNext()
             return
         }
         val upper = word[0].isUpperCase()
@@ -207,6 +268,7 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
         lastGlide = words[0]
         pendingCorrection = null
         autocorrected = null
+        commitWord(words[0])
         view?.showSuggestions(words, bold = 0)
         updateShift()
     }
@@ -226,8 +288,9 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
             // A completion or correction: finish the word, then a space.
             replaceCurrentWord(word, thenSpace = true)
             autocorrected = null
+            commitWord(word)
         }
-        clearSuggestions()
+        if (last == null) showNext() else clearSuggestions()
         updateShift()
     }
 
@@ -256,19 +319,23 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
     override fun space() {
         val fix = pendingCorrection
         val typed = currentWord()
-        if (fix != null && typed.isNotEmpty() && lastGlide == null) {
-            replaceCurrentWord(fix, thenSpace = true)
+        val corrected = fix != null && typed.isNotEmpty() && lastGlide == null
+        if (corrected) {
+            replaceCurrentWord(fix!!, thenSpace = true)
             autocorrected = typed to fix
         } else {
             currentInputConnection?.commitText(" ", 1)
             autocorrected = null
         }
+        // A glided word was learned when it was glided; don't count it twice.
+        if (typed.isNotEmpty() && lastGlide == null) commitWord(if (corrected) fix!! else typed)
         lastGlide = null
-        clearSuggestions()
+        showNext()
         updateShift()
     }
 
     override fun enter() {
+        previousWord = null
         val ic = currentInputConnection ?: return
         val info = currentInputEditorInfo
         val action = (info?.imeOptions ?: 0) and EditorInfo.IME_MASK_ACTION

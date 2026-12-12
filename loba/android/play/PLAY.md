@@ -42,7 +42,7 @@ SMALL THINGS
 • English, French, Chinese, Spanish, German, Italian, Portuguese, Japanese and Korean for voice. Switch with one tap.
 
 PRIVATE BY DESIGN
-The keyboard has no internet permission at all. What you type and say cannot leave your phone through it, and it keeps no record of what you type.
+The keyboard has no internet permission at all. What you type and say cannot leave your phone through it, and what you type is never recorded except as word pairs that help suggest the next word. Those stay on your phone, can be cleared in the app, and passwords and email fields are never learned.
 
 FREE
 No subscription and no account. L.O.B.A is paid for by one short sponsor a day, shown in the L.O.B.A app (never inside the keyboard), from your second week. Every ad is approved by hand and nothing about you is tracked.
