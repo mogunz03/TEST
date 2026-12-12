@@ -413,6 +413,13 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
 
         private fun keyWidth(): Float = rows.width / 10f
 
+        /** Two letter keys at least two keys apart on the layout. */
+        private fun farFrom(a: Key, b: Key): Boolean {
+            val pa = a.char?.let { Glide.QWERTY[it.lowercaseChar()] } ?: return true
+            val pb = b.char?.let { Glide.QWERTY[it.lowercaseChar()] } ?: return true
+            return hypot(pa.first - pb.first, pa.second - pb.second) >= 1.9f
+        }
+
         private fun keyAt(x: Float, y: Float): Key? {
             getLocationOnScreen(me)
             for (k in registry) {
@@ -513,10 +520,14 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
                         Kind.CHAR -> {
                             path.add(unit(x, y))
                             // Only a deliberate slide starts a glide: one
-                            // finger, most of a key away, onto another key.
+                            // finger held a moment, well over a key away, and
+                            // onto a key that is not the next-door one. A
+                            // thumb rolling onto a neighbour is a tap, not a
+                            // glide, and must never draw a trail.
                             if (!gliding && glideEnabled && !symbols && e.pointerCount == 1 &&
-                                e.eventTime - downAt > 60 &&
-                                hypot(x - downX, y - downY) > 0.9f * kw && keyAt(x, y)?.let { it !== k } == true
+                                e.eventTime - downAt > 120 &&
+                                hypot(x - downX, y - downY) > 1.8f * kw &&
+                                keyAt(x, y)?.let { it !== k && farFrom(k, it) } == true
                             ) {
                                 gliding = true
                                 press(null)
