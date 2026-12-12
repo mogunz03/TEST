@@ -1,6 +1,7 @@
 import React, { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { getVersion } from "@tauri-apps/api/app";
+import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useSettings } from "@/hooks/useSettings";
 import { Group, PageTitle, Row, Segmented, Switch } from "../controls";
@@ -10,6 +11,7 @@ import { commands } from "@/bindings";
 import { Cleanup } from "./Cleanup";
 import { LanguagesGroup } from "../LanguagesGroup";
 import { loba, type SponsorAd, type SponsorStatus } from "../api";
+import { toast } from "sonner";
 import { SponsorCard } from "../Sponsor";
 
 export type SettingsTab = "general" | "cleanup" | "engine";
@@ -175,9 +177,71 @@ const General: React.FC = () => {
         </Row>
       </Group>
 
+      <Recaps />
       <Sponsors />
       <About />
     </>
+  );
+};
+
+/** The recap model that ships with L.O.B.A, for when Ollama isn't running. */
+const Recaps: React.FC = () => {
+  const { t } = useTranslation("loba");
+  const [installed, setInstalled] = useState<boolean | null>(null);
+  const [progress, setProgress] = useState<number | null>(null);
+
+  useEffect(() => {
+    loba
+      .builtinInstalled()
+      .then(setInstalled)
+      .catch(() => setInstalled(false));
+    const off = listen<[number, number]>("loba:builtin-progress", (e) => {
+      const [done, total] = e.payload;
+      setProgress(total > 0 ? Math.min(1, done / total) : null);
+    });
+    return () => {
+      off.then((f) => f());
+    };
+  }, []);
+
+  const download = async () => {
+    setProgress(0);
+    try {
+      await loba.builtinDownload();
+      setInstalled(true);
+      toast.success(t("settings.recaps.ready"));
+    } catch (e) {
+      toast.error(t("settings.recaps.failed"), { description: String(e) });
+    } finally {
+      setProgress(null);
+    }
+  };
+
+  return (
+    <Group label={t("settings.recaps.label")}>
+      <Row label={t("settings.recaps.title")} note={t("settings.recaps.note")}>
+        {installed === true ? (
+          <span className="text-[13px] text-ok">
+            {t("settings.recaps.installedMark")}
+          </span>
+        ) : progress !== null ? (
+          <span className="text-[13px] text-soft tabular-nums">
+            {t("settings.recaps.downloading", {
+              percent: Math.round(progress * 100),
+            })}
+          </span>
+        ) : (
+          <button
+            type="button"
+            className="loba-btn loba-btn-ghost"
+            disabled={installed === null}
+            onClick={download}
+          >
+            {t("settings.recaps.download")}
+          </button>
+        )}
+      </Row>
+    </Group>
   );
 };
 

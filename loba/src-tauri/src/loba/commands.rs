@@ -360,3 +360,29 @@ pub fn loba_meeting_markdown(
 pub fn loba_open_screen_recording_settings() {
     super::meeting::open_privacy_settings();
 }
+
+/// Is the built-in recap model downloaded?
+#[tauri::command]
+#[specta::specta]
+pub fn loba_builtin_installed(state: State<'_, Arc<LobaState>>) -> bool {
+    loba_core::builtin::installed(&super::meeting::builtin_dir(&state))
+}
+
+/// Download the built-in recap model. Progress: loba:builtin-progress with
+/// (bytes so far, total bytes). Resolves when the files are ready.
+#[tauri::command]
+#[specta::specta]
+pub async fn loba_builtin_download(
+    app: tauri::AppHandle,
+    state: State<'_, Arc<LobaState>>,
+) -> Result<(), String> {
+    use tauri::Emitter;
+    let dir = super::meeting::builtin_dir(&state);
+    let progress = app.clone();
+    loba_core::builtin::download(&dir, move |done, total| {
+        let _ = progress.emit("loba:builtin-progress", (done, total));
+    })
+    .await?;
+    let _ = app.emit("loba:builtin-progress", (1u64, 1u64));
+    Ok(())
+}

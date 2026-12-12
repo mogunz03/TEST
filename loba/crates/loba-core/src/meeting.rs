@@ -403,25 +403,43 @@ pub fn split_parts(text: &str, max: usize) -> Vec<String> {
     parts
 }
 
-async fn ask(
-    client: &OllamaClient,
-    model: &str,
-    keep_alive: &str,
-    rules: &str,
-    input: String,
-) -> Result<String, String> {
-    let messages = [Message::system(rules), Message::user(input)];
-    let answer = client
-        .chat_with_context(
+/// Where the recap's words come from: a running Ollama server, or the
+/// model that ships with the app.
+pub enum Engine<'a> {
+    Ollama {
+        client: &'a OllamaClient,
+        model: &'a str,
+        keep_alive: &'a str,
+    },
+    Builtin {
+        dir: &'a std::path::Path,
+    },
+}
+
+async fn ask(engine: &Engine<'_>, rules: &str, input: String) -> Result<String, String> {
+    let answer = match engine {
+        Engine::Ollama {
+            client,
             model,
-            &messages,
             keep_alive,
-            RECAP_TOKENS,
-            Some(NUM_CTX),
-            CALL_BUDGET,
-        )
-        .await
-        .map_err(|e| e.to_string())?;
+        } => {
+            let messages = [Message::system(rules), Message::user(input)];
+            client
+                .chat_with_context(
+                    model,
+                    &messages,
+                    keep_alive,
+                    RECAP_TOKENS,
+                    Some(NUM_CTX),
+                    CALL_BUDGET,
+                )
+                .await
+                .map_err(|e| e.to_string())?
+        }
+        Engine::Builtin { dir } => {
+            crate::builtin::generate(dir, rules, &input, RECAP_TOKENS as usize)?
+        }
+    };
     let text = strip_think(&answer).trim().to_string();
     if text.is_empty() {
         return Err("the model returned nothing".into());
@@ -431,12 +449,7 @@ async fn ask(
 
 /// Write the recap. Long meetings are summarized part by part first, then
 /// the notes are recapped, so nothing falls outside the model's window.
-pub async fn recap(
-    client: &OllamaClient,
-    model: &str,
-    keep_alive: &str,
-    meeting: &Meeting,
-) -> Result<String, String> {
+pub async fn recap(engine: &Engine<'_>, meeting: &Meeting) -> Result<String, String> {
     let transcript = meeting.transcript();
     let words = transcript.split_whitespace().count()
         + transcript
@@ -454,24 +467,15 @@ pub async fn recap(
     }
     let parts = split_parts(&transcript, PART_CHARS);
     if parts.len() == 1 {
-        return ask(
-            client,
-            model,
-            keep_alive,
-            RECAP_RULES,
-            format!("{lead}{transcript}"),
-        )
-        .await;
+        return ask(engine, RECAP_RULES, format!("{lead}{transcript}")).await;
     }
     let mut notes = Vec::with_capacity(parts.len());
     for (i, part) in parts.into_iter().enumerate() {
-        let n = ask(client, model, keep_alive, NOTES_RULES, part).await?;
+        let n = ask(engine, NOTES_RULES, part).await?;
         notes.push(format!("Part {}:\n{n}", i + 1));
     }
     ask(
-        client,
-        model,
-        keep_alive,
+        engine,
         RECAP_RULES,
         format!(
             "{lead}Notes from each part of the meeting, in order:\n\n{}",
@@ -695,7 +699,16 @@ mod tests {
             Speaker::You,
             "QA has the build since Monday and found two small bugs so far",
         ));
-        let r = recap(&client, "qwen3:8b", "5m", &m).await.unwrap();
+        let r = recap(
+            &Engine::Ollama {
+                client: &client,
+                model: "qwen3:8b",
+                keep_alive: "5m",
+            },
+            &m,
+        )
+        .await
+        .unwrap();
         assert_eq!(r, "## Summary\n\nShip Friday.");
         let req = rx.recv().await.unwrap();
         assert!(req.contains("\"num_ctx\":16384"));
@@ -717,7 +730,16 @@ mod tests {
                 )
             })
             .collect();
-        recap(&client, "qwen3:8b", "5m", &m).await.unwrap();
+        recap(
+            &Engine::Ollama {
+                client: &client,
+                model: "qwen3:8b",
+                keep_alive: "5m",
+            },
+            &m,
+        )
+        .await
+        .unwrap();
         let mut calls = Vec::new();
         while let Ok(r) = rx.try_recv() {
             calls.push(r);
@@ -737,6 +759,15 @@ mod tests {
             segments: vec![seg(0, Speaker::You, "Hi")],
             ..Default::default()
         };
-        assert!(recap(&client, "qwen3:8b", "5m", &m).await.is_err());
+        assert!(recap(
+            &Engine::Ollama {
+                client: &client,
+                model: "qwen3:8b",
+                keep_alive: "5m"
+            },
+            &m
+        )
+        .await
+        .is_err());
     }
 }

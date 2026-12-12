@@ -19,6 +19,10 @@ specta = { version = "=2.0.0-rc.22", features = ["derive"] }
 ring = "0.17"
 base64 = "0.22"
 sha2 = "0.10"
+# Built-in recap model (Candle, pure Rust, so no second copy of ggml beside transcribe-cpp).
+candle-core = "0.11"
+candle-transformers = "0.11"
+tokenizers = { version = "0.21", default-features = false, features = ["onig"] }
 
 [dev-dependencies]
 tokio = { version = "1.43.0", features = ["macros", "rt-multi-thread", "net", "io-util", "time"] }
@@ -26,6 +30,8 @@ tempfile = "3"
 
 # Frontmost app + focused window title. Same versions Handy already links.
 [target.'cfg(target_os = "macos")'.dependencies]
+# Apple GPU for the built-in model; CPU everywhere else.
+candle-core = { version = "0.11", features = ["metal"] }
 objc2 = "0.6"
 objc2-foundation = "0.3"
 objc2-app-kit = "0.3"

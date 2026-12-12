@@ -218,5 +218,9 @@ export const loba = {
   /** Today's sponsor whatever the schedule (Settings, to try it). */
   sponsorPreview: () => invoke<SponsorAd>("loba_sponsor_preview"),
   sponsorShown: () => invoke<void>("loba_sponsor_shown"),
+  /** The built-in recap model, used when Ollama isn't running. */
+  builtinInstalled: () => invoke<boolean>("loba_builtin_installed"),
+  /** Progress: loba:builtin-progress, (bytes so far, total bytes). */
+  builtinDownload: () => invoke<void>("loba_builtin_download"),
   sponsorStatus: () => invoke<SponsorStatus>("loba_sponsor_status"),
 };

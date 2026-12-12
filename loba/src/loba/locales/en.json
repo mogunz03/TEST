@@ -145,6 +145,17 @@
         "action": "Show it",
         "failed": "Couldn't load the sponsor"
       }
+    },
+    "recaps": {
+      "label": "Meeting recaps",
+      "title": "Built-in recap model",
+      "note": "Qwen3 1.7B, 1.8 GB, downloaded once. Used when Ollama isn't running, so recaps work without a server. Nothing leaves your Mac.",
+      "installed": "Ready",
+      "download": "Download",
+      "downloading": "Downloading {{percent}}%",
+      "ready": "Recap model ready",
+      "failed": "Couldn't download the recap model",
+      "installedMark": "● Ready"
     }
   },
   "cleanup": {

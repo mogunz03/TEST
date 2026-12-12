@@ -6,6 +6,7 @@
 //! The raw transcript is always the floor: every stage may improve the text,
 //! none may withhold it.
 
+pub mod builtin;
 pub mod cleanup;
 pub mod command;
 pub mod config;

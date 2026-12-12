@@ -15,10 +15,9 @@ use super::voices::VoiceModel;
 use crate::audio_toolkit::{list_input_devices, AudioRecorder, VadPolicy};
 use crate::managers::transcription::TranscriptionManager;
 use loba_core::config::MeetingCapture;
-use loba_core::meeting::MeetingMedia;
 use loba_core::meeting::{
-    self, cut_point, has_speech, Meeting, MeetingStore, MeetingSummary, Segment, Speaker,
-    SAMPLE_RATE,
+    self, cut_point, has_speech, Meeting, MeetingMedia, MeetingStore, MeetingSummary, Segment,
+    Speaker, SAMPLE_RATE,
 };
 use loba_core::recording::{AudioFile, Mixer};
 use loba_core::screen_recording::{self, Picked, VideoRecording};
@@ -824,10 +823,32 @@ pub fn stop(app: &AppHandle) -> Result<String, String> {
     Ok(id)
 }
 
+/// The built-in model's files live beside the other L.O.B.A data.
+pub fn builtin_dir(s: &super::LobaState) -> std::path::PathBuf {
+    s.dir().join("models")
+}
+
 async fn write_recap(app: &AppHandle, meeting: Meeting) {
     let Some(s) = state(app) else { return };
     let cfg = s.config();
-    let result = meeting::recap(&s.client(), &cfg.model, &cfg.keep_alive, &meeting).await;
+    let client = s.client();
+    let dir = builtin_dir(&s);
+    // Ollama when it's running; otherwise the model that ships with the app.
+    let result = if client.list_models().await.is_ok() {
+        let engine = meeting::Engine::Ollama {
+            client: &client,
+            model: &cfg.model,
+            keep_alive: &cfg.keep_alive,
+        };
+        meeting::recap(&engine, &meeting).await
+    } else if loba_core::builtin::installed(&dir) {
+        let engine = meeting::Engine::Builtin { dir: &dir };
+        let r = meeting::recap(&engine, &meeting).await;
+        loba_core::builtin::unload();
+        r
+    } else {
+        Err("Ollama isn't running, and the built-in model isn't downloaded. Download it in Settings, or start Ollama.".into())
+    };
     // Speakers may have been renamed while the recap was being written:
     // start from what is saved now, and bring the recap in line with it.
     let mut meeting = store(app)
