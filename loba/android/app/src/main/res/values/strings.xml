@@ -56,4 +56,6 @@
     <string name="learn_note">The keyboard remembers which word you tend to type after which, so it can suggest the next one. That list stays on this phone and is never sent anywhere. Password and email fields are never learned.</string>
     <string name="learn_forget">Forget what it learned</string>
     <string name="learn_forgotten">Cleared. It starts again from the common words.</string>
+    <string name="vibe_try">Try four taps</string>
+    <string name="vibe_samsung">On Samsung, the system’s touch vibration intensity also scales this. Settings → Sounds and vibration → Vibration intensity, if it feels too weak.</string>
 </resources>

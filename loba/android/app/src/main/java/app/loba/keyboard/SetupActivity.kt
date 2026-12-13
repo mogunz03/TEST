@@ -300,6 +300,16 @@ class SetupActivity : Activity() {
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
         c.addView(row, lp(top = 14f))
+        c.addView(
+            pill(getString(R.string.vibe_try), primary = false, enabled = prefs.haptics > 0) {
+                // Four taps in a row, like typing a short word, at the chosen strength.
+                val h = Haptics(this@SetupActivity).apply { level = prefs.haptics }
+                val main = android.os.Handler(android.os.Looper.getMainLooper())
+                for (i in 0 until 4) main.postDelayed({ h.tap() }, i * 140L)
+            },
+            lp(top = 12f, wrap = true),
+        )
+        c.addView(text(getString(R.string.vibe_samsung), 12.5f, R.color.faint), lp(top = 10f))
         content.addView(c, lp(top = 12f))
     }
 

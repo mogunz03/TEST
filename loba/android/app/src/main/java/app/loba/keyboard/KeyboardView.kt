@@ -16,6 +16,7 @@ import android.text.TextUtils
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
@@ -87,10 +88,23 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
         haptics.level = level
     }
 
+    /** The navigation bar's height at the bottom of the screen (gesture bar or buttons). */
+    private var navBottom = 0
+
     init {
         orientation = VERTICAL
         setBackgroundColor(color(R.color.base))
         setPadding(px(4f), px(6f), px(4f), px(8f))
+        // The keyboard is drawn edge to edge, so on phones with a navigation bar
+        // (Samsung's especially) the bottom row sits under it. Keep the keys above it.
+        setOnApplyWindowInsetsListener { _, insets ->
+            val bottom = insets.getInsets(WindowInsets.Type.systemBars()).bottom
+            if (bottom != navBottom) {
+                navBottom = bottom
+                setPadding(px(4f), px(6f), px(4f), px(8f) + bottom)
+            }
+            insets
+        }
 
         val strip = LinearLayout(context).apply {
             orientation = HORIZONTAL
