@@ -17,6 +17,7 @@ val LANGS = listOf(
     Lang("pt-BR", "Português", "PT"),
     Lang("ja-JP", "日本語", "日"),
     Lang("ko-KR", "한국어", "한"),
+    Lang("sw-KE", "Kiswahili", "SW"),
 )
 
 fun langOf(tag: String): Lang = LANGS.firstOrNull { it.tag == tag } ?: LANGS[0]

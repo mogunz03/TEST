@@ -17,6 +17,8 @@ class Learned private constructor(private val file: File) {
 
     /** Word → the words that came after it, with how often. */
     private val following = HashMap<String, HashMap<String, Int>>()
+    /** Every word you've finished, with how often: your own vocabulary. */
+    private val seen = HashMap<String, Int>()
     private var loaded = false
     private var changes = 0
 
@@ -29,6 +31,10 @@ class Learned private constructor(private val file: File) {
             val all = JSONObject(file.readText())
             for (word in all.keys()) {
                 val o = all.getJSONObject(word)
+                if (word == SEEN_KEY) {
+                    for (w in o.keys()) seen[w] = o.getInt(w)
+                    continue
+                }
                 val counts = HashMap<String, Int>()
                 for (next in o.keys()) counts[next] = o.getInt(next)
                 following[word] = counts
@@ -50,6 +56,21 @@ class Learned private constructor(private val file: File) {
         }
         changes++
     }
+
+    /** Note that [word] was finished, for ranking your own words first. */
+    @Synchronized
+    fun recordWord(word: String) {
+        if (!loaded) load()
+        seen[word] = (seen[word] ?: 0) + 1
+        if (seen.size > WORDS_SEEN) {
+            seen.minByOrNull { it.value }?.let { seen.remove(it.key) }
+        }
+        changes++
+    }
+
+    /** How often you've finished [word]. */
+    @Synchronized
+    fun seen(word: String): Int = seen[word] ?: 0
 
     /** The most likely words after [prev], best first. */
     @Synchronized
@@ -74,6 +95,9 @@ class Learned private constructor(private val file: File) {
                 for ((next, n) in counts) o.put(next, n)
                 all.put(word, o)
             }
+            val vocab = JSONObject()
+            for ((w, n) in seen) vocab.put(w, n)
+            all.put(SEEN_KEY, vocab)
             val tmp = File(file.parentFile, file.name + ".tmp")
             tmp.writeText(all.toString())
             tmp.renameTo(file)
@@ -85,6 +109,7 @@ class Learned private constructor(private val file: File) {
     @Synchronized
     fun clear() {
         following.clear()
+        seen.clear()
         changes = 0
         loaded = true
         file.delete()
@@ -93,6 +118,9 @@ class Learned private constructor(private val file: File) {
     companion object {
         private const val PER_WORD = 8
         private const val WORDS = 1500
+        private const val WORDS_SEEN = 4000
+        /** A reserved key in the file for the vocabulary counts. */
+        private const val SEEN_KEY = "\u0000seen"
 
         @Volatile
         private var shared: Learned? = null

@@ -75,7 +75,6 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
     private val langChip = TextView(context)
     private val status = TextView(context)
     private val suggestions = LinearLayout(context)
-    private val suggestionsScroll = HorizontalScrollView(context)
     private val micKey = ImageView(context)
     private val area = KeyArea(context)
     private val rows = LinearLayout(context)
@@ -130,12 +129,10 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
             ellipsize = TextUtils.TruncateAt.START
             setPadding(px(12f), 0, px(12f), 0)
         }
+        // Three fixed slots, no scrolling: a scroller waits to see whether a
+        // touch is a scroll before it lets the tap through, which made taps miss.
         suggestions.orientation = HORIZONTAL
-        suggestionsScroll.apply {
-            isHorizontalScrollBarEnabled = false
-            addView(suggestions)
-            visibility = GONE
-        }
+        suggestions.visibility = GONE
         micKey.apply {
             setImageResource(R.drawable.ic_mic)
             scaleType = ImageView.ScaleType.CENTER
@@ -147,7 +144,7 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
         }
         strip.addView(langChip, LayoutParams(LayoutParams.WRAP_CONTENT, px(32f)))
         strip.addView(status, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-        strip.addView(suggestionsScroll, LayoutParams(0, px(36f), 1f))
+        strip.addView(suggestions, LayoutParams(0, px(44f), 1f))
         strip.addView(micKey, LayoutParams(px(76f), px(40f)))
         addView(strip)
 
@@ -204,30 +201,42 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
      * Words on the strip: glide alternatives, completions while typing, or
      * a correction. [bold] marks the one that space would type (-1: none).
      */
+    /**
+     * Three slots, left to right. An empty string leaves its slot blank, so a
+     * word never moves to another place on the strip. [bold] is the slot space
+     * would type (-1: none).
+     */
     fun showSuggestions(words: List<String>, bold: Int = 0) {
         suggestions.removeAllViews()
-        if (words.isEmpty()) {
-            suggestionsScroll.visibility = GONE
+        if (words.all { it.isEmpty() }) {
+            suggestions.visibility = GONE
             status.visibility = VISIBLE
             return
         }
         status.visibility = GONE
-        suggestionsScroll.visibility = VISIBLE
-        words.forEachIndexed { i, w ->
+        suggestions.visibility = VISIBLE
+        for (i in 0 until 3) {
+            val w = words.getOrNull(i).orEmpty()
+            val centre = i == bold
             suggestions.addView(TextView(context).apply {
                 text = w
                 textSize = 15f
-                setTextColor(color(if (i == bold) R.color.ink else R.color.soft))
-                if (i == bold) typeface = Typeface.DEFAULT_BOLD
+                setTextColor(color(if (centre) R.color.ink else R.color.soft))
+                if (centre) typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
-                setPadding(px(14f), 0, px(14f), 0)
-                background = if (i == bold) rounded(R.color.raised, 16f) else null
-                setOnClickListener {
-                    buzz()
-                    keys.pickSuggestion(w)
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+                setPadding(px(6f), 0, px(6f), 0)
+                background = if (centre && w.isNotEmpty()) rounded(R.color.raised, 16f) else null
+                if (w.isNotEmpty()) {
+                    setOnClickListener {
+                        buzz()
+                        keys.pickSuggestion(w)
+                    }
                 }
-            }, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT).apply {
-                marginStart = px(4f)
+            }, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f).apply {
+                marginStart = px(3f)
+                marginEnd = px(3f)
             })
         }
     }

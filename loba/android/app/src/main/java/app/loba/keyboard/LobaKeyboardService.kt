@@ -140,7 +140,10 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
             return
         }
         val before = previousWord
-        if (learning && before != null) learned.record(before, w)
+        if (learning) {
+            if (before != null) learned.record(before, w)
+            learned.recordWord(w)
+        }
         previousWord = w
         if (learning && ++commitsSinceSave >= 10) {
             commitsSinceSave = 0
@@ -153,7 +156,7 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
         val learnedNext = if (learning) learned.after(previousWord, 3) else emptyList()
         val common = lexicon()?.top(5).orEmpty()
         val words = (learnedNext + common).distinct().take(3)
-        if (words.isEmpty()) clearSuggestions() else view?.showSuggestions(words, bold = -1)
+        if (words.isEmpty()) clearSuggestions() else view?.showSuggestions(words + List(3 - words.size) { "" }, bold = -1)
     }
 
     /** Password, PIN and email fields: the keyboard learns nothing there. */
@@ -207,10 +210,20 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
         // "tres" → "très": a known word typed without its accents.
         val accented = lex.spelling(word)?.takeIf { it != word.lowercase() }
         val correction = accented ?: if (word.length >= 3) lex.correct(word) else null
-        val completions = lex.complete(word, 4).filter { !it.equals(word, ignoreCase = true) }
-        val words = (listOfNotNull(correction) + completions).distinct().take(3).map(::cased)
+        // Your own words first, then the library's most common ones.
+        val completions = lex.complete(word, 8)
+            .filter { !it.equals(word, ignoreCase = true) }
+            .sortedByDescending { learned.seen(it) }
+        // The middle slot is the word space will type: the correction if there
+        // is one, otherwise what you typed. The others flank it.
+        val centre = cased(correction ?: word)
+        val others = (listOf(word) + completions)
+            .map(::cased)
+            .filter { !it.equals(centre, ignoreCase = true) }
+            .distinct()
+            .take(2)
         pendingCorrection = correction?.let(::cased)
-        view?.showSuggestions(words, bold = if (correction != null) 0 else -1)
+        view?.showSuggestions(listOf(others.getOrElse(0) { "" }, centre, others.getOrElse(1) { "" }), bold = 1)
     }
 
     /** Swap the word being typed for [word]. */
@@ -269,7 +282,9 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
         pendingCorrection = null
         autocorrected = null
         commitWord(words[0])
-        view?.showSuggestions(words, bold = 0)
+        // Centre slot: the guess now in the text. The others flank it.
+        val slots = listOf(words.getOrElse(1) { "" }, words[0], words.getOrElse(2) { "" })
+        view?.showSuggestions(slots, bold = 1)
         updateShift()
     }
 
