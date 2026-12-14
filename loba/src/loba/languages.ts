@@ -12,6 +12,7 @@ export const LANGUAGES: { code: string; name: string }[] = [
   { code: "pt", name: "Português" },
   { code: "ja", name: "日本語" },
   { code: "ko", name: "한국어" },
+  { code: "sw", name: "Kiswahili" },
 ];
 
 /** What History offers when nobody has said which languages they speak. */

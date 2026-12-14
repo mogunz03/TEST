@@ -8,7 +8,7 @@
 //! and the recording is transcribed again in the closest one they do speak.
 
 /// The languages offered in Settings, in the order shown. Codes are Whisper's.
-pub const OFFERED: &[&str] = &["en", "fr", "zh", "es", "de", "it", "pt", "ja", "ko"];
+pub const OFFERED: &[&str] = &["en", "fr", "zh", "es", "de", "it", "pt", "ja", "ko", "sw"];
 
 const CJK: &[&str] = &["zh", "yue", "ja", "ko"];
 const ROMANCE: &[&str] = &["fr", "es", "it", "pt", "ca", "ro", "gl", "oc", "la"];
