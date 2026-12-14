@@ -38,5 +38,25 @@
     endif
   endif
 
+  comment
+    A bare one-word path such as /lab is not a Shopify address (pages live under /pages/).
+    If a page with that handle exists (or "the-" + handle, e.g. the-lab), open it instead of a 404.
+  endcomment
+  assign segs = href | split: '?' | first | split: '#' | first | split: '/'
+  if segs.size == 2 and segs[0] == blank
+    assign seg = segs[1] | downcase
+    assign reserved = 'collections,products,pages,cart,account,search,blogs,policies,checkout,checkouts'
+    assign reserved_list = reserved | split: ','
+    unless reserved_list contains seg
+      assign p1 = pages[seg]
+      if p1.url == blank
+        assign the_seg = 'the-' | append: seg
+        assign p1 = pages[the_seg]
+      endif
+      if p1.url != blank
+        assign href = p1.url
+      endif
+    endunless
+  endif
   echo href
 -%}
