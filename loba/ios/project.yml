@@ -1,0 +1,46 @@
+# The iPhone and iPad app, generated with XcodeGen so the Xcode project is
+# built from this file in CI and never committed by hand.
+name: LOBA
+options:
+  bundleIdPrefix: app.loba
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.10"
+    DEVELOPMENT_TEAM: ${APPLE_TEAM_ID}
+    CODE_SIGN_STYLE: Automatic
+targets:
+  LOBA:
+    type: application
+    platform: iOS
+    sources: [LOBA]
+    info:
+      path: LOBA/Info.plist
+      properties:
+        CFBundleDisplayName: L.O.B.A
+        CFBundleShortVersionString: "0.1"
+        CFBundleVersion: "${BUILD_NUMBER}"
+        UILaunchScreen: {}
+        NSMicrophoneUsageDescription: "L.O.B.A listens only while you hold the mic key on the keyboard, and turns speech into text on your iPhone."
+        NSSpeechRecognitionUsageDescription: "L.O.B.A turns your speech into text on your iPhone. Nothing is sent anywhere."
+    dependencies:
+      - target: LOBAKeyboard
+        embed: true
+  LOBAKeyboard:
+    type: app-extension
+    platform: iOS
+    sources: [LOBAKeyboard]
+    info:
+      path: LOBAKeyboard/Info.plist
+      properties:
+        CFBundleDisplayName: L.O.B.A Keyboard
+        CFBundleShortVersionString: "0.1"
+        CFBundleVersion: "${BUILD_NUMBER}"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController
+          NSExtensionAttributes:
+            IsASCIICapable: false
+            PrimaryLanguage: en-US
+            RequestsOpenAccess: true
