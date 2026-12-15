@@ -41,6 +41,13 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/keys"
           printf '%s' "$ASC_KEY_P8" | base64 -d > "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8"
+          # Check the key is a valid private key. Only a yes or no is printed, never the key.
+          if openssl pkey -in "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8" -noout 2>/dev/null; then
+            echo "::notice::The App Store Connect key decodes to a valid private key."
+          else
+            echo "::error::The ASC_KEY_P8 secret does not decode to a valid private key."
+            exit 1
+          fi
       - name: Generate the Xcode project
         if: steps.apple.outputs.ready == 'true'
         run: xcodegen generate
