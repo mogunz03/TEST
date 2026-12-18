@@ -519,6 +519,49 @@
   .bcn-overlay__slide-{{ section.id }},
   .bcn-overlay__slide-{{ section.id }} video,
   .bcn-overlay__slide-{{ section.id }} iframe { border-radius: var(--dz-radius-md, 12px); overflow: hidden; }
+
+  /* Top-right info bar (structure rebuild step 4): the image counter floats in the top-right
+     corner as a frosted bar, IMG 01 / 06 plus the photo in view. Markup and settings unchanged. */
+  .bcn-img-counter-{{ section.id }},
+  .bcn-img-counter-{{ section.id }}[class] {
+    position: fixed;
+    z-index: 1900;
+    top: var(--dz-inset, 20px);
+    right: var(--dz-inset, 20px);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    width: auto;
+    margin: 0;
+    padding: 3px 3px 3px 10px;
+    background: var(--dz-bar, rgb(255 255 255 / 0.45));
+    -webkit-backdrop-filter: var(--dz-glass-blur, blur(14px));
+    backdrop-filter: var(--dz-glass-blur, blur(14px));
+    border-radius: var(--dz-r-ctl, 3px);
+  }
+  /* the sticky info column makes its own layer: lift it so the floating counter stays above the photos */
+  .bcn-left-{{ section.id }} { z-index: 5; }
+  .bcn-img-counter-{{ section.id }} .bcn-img-counter__label-{{ section.id }} { font-size: 10px; font-weight: 400; letter-spacing: 0.02em; }
+  .bcn-img-counter-{{ section.id }} .bcn-img-counter__thumbs-{{ section.id }} { display: flex !important; gap: 0; width: auto; overflow: visible; }
+  .bcn-img-counter-{{ section.id }} .bcn-img-counter__thumb-{{ section.id }} {
+    flex: none;
+    width: 18px;
+    min-width: 0;
+    height: 24px;
+    border: 0;
+    border-radius: var(--dz-r-in, 1px);
+    background: transparent;
+    opacity: 1;
+  }
+  .bcn-img-counter-{{ section.id }} .bcn-img-counter__thumb-{{ section.id }}:not(.is-active) { display: none; }
+  @media (max-width: 749px) {
+    .bcn-img-counter-{{ section.id }},
+    .bcn-img-counter-{{ section.id }}[class] {
+      top: calc(var(--dz-header-bottom, 78px) + 6px);
+      right: var(--dz-inset, 12px);
+    }
+  }
 {% endstyle %}
 
 {%- liquid

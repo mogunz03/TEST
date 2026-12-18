@@ -12,7 +12,8 @@
         "show_search": true,
         "show_account": true,
         "label_menu": "Menu",
-        "label_cart": "Cart"
+        "label_cart": "Cart",
+        "display_font": "Michroma"
       }
     }
   },

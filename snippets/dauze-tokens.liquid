@@ -20,6 +20,9 @@
     /* One typeface, chosen natively in Theme settings > Typography > Body.
        Zara-like setup: a neutral grotesk (e.g. Neue Haas Unica from Shopify's font library). */
     --dz-font: var(--font-body--family, 'Helvetica Neue', Helvetica, Arial, sans-serif);
+    /* Display face for navigation, labels, buttons, titles and the manifesto: a wide grotesk.
+       Set in Customize > Header > DAUZE header > Display font (any Google Fonts family). */
+    --dz-font-display: var(--dz-font-display-custom, var(--dz-font));
     /* Type scale (Zara-like: small, flat hierarchy, uppercase for navigation) */
     --dz-fs-nav: 11px;
     --dz-fs-ui: 11px;
@@ -29,7 +32,8 @@
     --dz-fs-display: clamp(20px, 2.2vw, 32px);
     --dz-ls-nav: 0.02em;
     --dz-bg: #f4f4f4;          /* page */
-    --dz-bar: #ffffff;         /* bars and panels */
+    --dz-bar: rgb(255 255 255 / 0.45);   /* bars and panels: frosted glass */
+    --dz-glass-blur: blur(14px) saturate(140%);
     --dz-ink: #0a0a0a;         /* text */
     --dz-grey: #b2b2b2;        /* secondary text, counts, disabled */
     --dz-hover: #666666;       /* text-link hover (orange stays for Add to cart / checkout) */
@@ -81,6 +85,12 @@
   html body, html body :is(h1,h2,h3,h4,h5,h6,p,a,span,li,button,input,select,textarea,label,summary,td,th,small,strong,em) {
     font-family: var(--dz-font) !important;
   }
+  /* Wide display face: navigation, buttons, labels, titles, prices and the header/footer bars.
+     Running text (descriptions, policies) stays in the body font so it reads easily. */
+  html body :is(h1,h2,h3,h4,h5,h6,button,label,summary,th,nav,nav *,.dzh,.dzh *,.dzf,.dzf *,.dz-bar,.dz-bar *,
+    [class*='title'],[class*='label'],[class*='price'],[class*='btn'],[class*='button'],[class*='counter'],[class*='size-pill']) {
+    font-family: var(--dz-font-display) !important;
+  }
   html body { -webkit-font-smoothing: antialiased; }
 
   /* Text and utility pages start below the top-left header (product, collection, cart and home have their own spacing). */
@@ -104,13 +114,17 @@
   }
 
   /* Bar primitives used by the header, footer and info bars in the next steps */
+  .dz-glass, .dz-bar {
+    background: var(--dz-bar);
+    -webkit-backdrop-filter: var(--dz-glass-blur);
+    backdrop-filter: var(--dz-glass-blur);
+  }
   .dz-bar {
     display: flex;
     align-items: center;
     gap: var(--dz-gap-s);
     height: var(--dz-bar-h);
     padding: 0 var(--dz-gap);
-    background: var(--dz-bar);
     color: var(--dz-ink);
     border-radius: var(--dz-r-ctl);
     font-size: 11px;
