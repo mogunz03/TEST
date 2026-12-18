@@ -37,10 +37,10 @@ targets:
     sources: [LOBAKeyboard]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: app.loba.ios
+        PRODUCT_BUNDLE_IDENTIFIER: app.loba.ios.keyboard
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: Apple Distribution
-        PROVISIONING_PROFILE_SPECIFIER: LOBA iPhone App Store.keyboard
+        PROVISIONING_PROFILE_SPECIFIER: LOBA Keyboard App Store
     info:
       path: LOBAKeyboard/Info.plist
       properties:

@@ -64,10 +64,13 @@ jobs:
       - name: Install the provisioning profiles
         if: steps.apple.outputs.ready == 'true'
         run: |
+          # Xcode 16 and later look in UserData; older tools look in MobileDevice. Install in both.
+          for PROFILES in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" "$HOME/Library/MobileDevice/Provisioning Profiles"; do
+            mkdir -p "$PROFILES"
+            printf '%s' "$IOS_PROFILE_APP" | base64 -d > "$PROFILES/loba-app.mobileprovision"
+            printf '%s' "$IOS_PROFILE_KEYBOARD" | base64 -d > "$PROFILES/loba-keyboard.mobileprovision"
+          done
           PROFILES="$HOME/Library/MobileDevice/Provisioning Profiles"
-          mkdir -p "$PROFILES"
-          printf '%s' "$IOS_PROFILE_APP" | base64 -d > "$PROFILES/loba-app.mobileprovision"
-          printf '%s' "$IOS_PROFILE_KEYBOARD" | base64 -d > "$PROFILES/loba-keyboard.mobileprovision"
           for f in "$PROFILES"/loba-*.mobileprovision; do
             echo "::notice::profile $(basename "$f") is named: $(security cms -D -i "$f" | plutil -extract Name raw -o - -)"
             echo "::notice::profile $(basename "$f") app id: $(security cms -D -i "$f" | plutil -extract Entitlements.application-identifier raw -o - -)"
@@ -125,4 +128,4 @@ jobs:
         run: |
           rm -rf "$RUNNER_TEMP/keys" "$RUNNER_TEMP/dist.p12" "$RUNNER_TEMP/export.plist"
           if [ -n "$KC" ]; then security delete-keychain "$KC" || true; fi
-          rm -f "$HOME/Library/MobileDevice/Provisioning Profiles/loba-"*.mobileprovision
+          rm -f "$HOME/Library/MobileDevice/Provisioning Profiles/loba-"*.mobileprovision "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/loba-"*.mobileprovision
