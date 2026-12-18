@@ -68,8 +68,8 @@
     <div id="header-group">
       {% sections 'header-group' %}
     </div>
-    {% render 'pill-header' %}
-    {% render 'floating-logo' %}
+    {% comment %} Step 2 of the structure rebuild: the bar header replaces the bottom pill menu and the centred floating logo (both snippets are kept, unused). {% endcomment %}
+    {% render 'bar-header' %}
 
 
     <script>
