@@ -17,7 +17,17 @@
     --dz-r-ctl: 3px;
     --dz-r-in: 1px;
 
-    --dz-font: 'Archivo Narrow', 'Helvetica Neue', Arial, sans-serif;
+    /* One typeface, chosen natively in Theme settings > Typography > Body.
+       Zara-like setup: a neutral grotesk (e.g. Neue Haas Unica from Shopify's font library). */
+    --dz-font: var(--font-body--family, 'Helvetica Neue', Helvetica, Arial, sans-serif);
+    /* Type scale (Zara-like: small, flat hierarchy, uppercase for navigation) */
+    --dz-fs-nav: 11px;
+    --dz-fs-ui: 11px;
+    --dz-fs-text: 12px;
+    --dz-fs-name: 12px;
+    --dz-fs-h: 14px;
+    --dz-fs-display: clamp(20px, 2.2vw, 32px);
+    --dz-ls-nav: 0.02em;
     --dz-bg: #f4f4f4;          /* page */
     --dz-bar: #ffffff;         /* bars and panels */
     --dz-ink: #0a0a0a;         /* text */
