@@ -84,6 +84,14 @@ jobs:
             echo "::notice::$(basename "$f") cert sha1: $(openssl x509 -inform der -in "$RUNNER_TEMP/pc.der" -noout -fingerprint -sha1 | cut -d= -f2)"
           done
           security find-certificate -a -Z -p "$KC" | awk '/SHA-1 hash/{print "::notice::keychain cert sha1: " $3}' || true
+      - name: Show what Xcode can see
+        if: steps.apple.outputs.ready == 'true'
+        run: |
+          echo "::notice::xcode: $(xcodebuild -version | tr '\n' ' ')"
+          echo "::notice::userdata profiles: $(ls "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" 2>/dev/null | tr '\n' ' ')"
+          for f in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/loba-*.mobileprovision; do
+            echo "::notice::$(basename "$f"): team $(security cms -D -i "$f" | plutil -extract TeamIdentifier.0 raw -o - -), expires $(security cms -D -i "$f" | plutil -extract ExpirationDate raw -o -), platform $(security cms -D -i "$f" | plutil -extract Platform.0 raw -o - - 2>/dev/null)"
+          done
       - name: Generate the Xcode project
         if: steps.apple.outputs.ready == 'true'
         run: xcodegen generate
