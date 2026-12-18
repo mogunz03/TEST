@@ -9,12 +9,33 @@
 {% endcomment %}
 <style>
   :root {
-    --dz-radius-sm: 8px;  /* buttons, inputs, chips */
-    --dz-radius-md: 12px; /* cards, images, video */
-    --dz-radius-lg: 16px; /* drawers, sheets (maximum) */
-    /* Buttons, size chips, inputs: the curve follows the text size (0.75em) but is held between
-       4 and 8px, so a small chip is not over-rounded and a big button is not turned into a pill. */
-    --dz-r-ctl: clamp(4px, 0.75em, 8px);
+    /* Bar system (step 1 of the structure rebuild, see BECANE-STRUCTURE.md):
+       white bars on a light-grey page, 0.5px dividers, 3px outer / 1px inner corners. */
+    --dz-radius-sm: 3px;  /* buttons, inputs, chips */
+    --dz-radius-md: 3px;  /* cards, images, video */
+    --dz-radius-lg: 3px;  /* drawers, sheets */
+    --dz-r-ctl: 3px;
+    --dz-r-in: 1px;
+
+    --dz-font: 'Archivo Narrow', 'Helvetica Neue', Arial, sans-serif;
+    --dz-bg: #f4f4f4;          /* page */
+    --dz-bar: #ffffff;         /* bars and panels */
+    --dz-ink: #0a0a0a;         /* text */
+    --dz-grey: #b2b2b2;        /* secondary text, counts, disabled */
+    --dz-hover: #666666;       /* text-link hover (orange stays for Add to cart / checkout) */
+    --dz-divider: #e6e6e6;
+    --dz-border: 0.5px;
+    --dz-overlay: rgb(245 245 245 / 0.8);
+    --dz-blur: 5px;
+    --dz-bar-h: 28px;
+    --dz-gap: 10px;            /* inner padding of a bar */
+    --dz-gap-s: 8px;           /* space between items in a bar */
+
+    /* 12-column grid: 30px outer margin, 20px gutter (desktop) */
+    --dz-grid-margin: 30px;
+    --dz-grid-gutter: 20px;
+    --dz-inset: var(--dz-grid-gutter);   /* distance of fixed bars from the screen edge */
+    --dz-grid-col: calc((100vw - 11 * var(--dz-grid-gutter) - 2 * var(--dz-grid-margin)) / 12);
     --dz-brand: #ef5000;
 
     --dz-fs-label: 10px;
@@ -38,8 +59,56 @@
     --dz-col: 760px;          /* readable column width */
   }
   @media (max-width: 749px) {
-    :root { --dz-frame-top: 60px; --dz-pad-x: 20px; }
+    :root {
+      --dz-frame-top: 60px; --dz-pad-x: 20px;
+      --dz-bar-h: 33px;
+      --dz-grid-margin: 16px;
+      --dz-grid-gutter: 12px;
+    }
   }
+
+  /* One typeface everywhere (the custom sections each had their own font variable). */
+  html body, html body :is(h1,h2,h3,h4,h5,h6,p,a,span,li,button,input,select,textarea,label,summary,td,th,small,strong,em) {
+    font-family: var(--dz-font) !important;
+  }
+  html body { -webkit-font-smoothing: antialiased; }
+
+  /* Grid helper for the new layouts: .dz-grid + .dz-span-N (1..12) */
+  .dz-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--dz-grid-gutter);
+    padding-inline: var(--dz-grid-margin);
+  }
+  .dz-span-2 { grid-column: span 2; } .dz-span-3 { grid-column: span 3; } .dz-span-4 { grid-column: span 4; }
+  .dz-span-6 { grid-column: span 6; } .dz-span-8 { grid-column: span 8; } .dz-span-12 { grid-column: 1 / -1; }
+  .dz-center-8 { grid-column: 3 / span 8; } .dz-center-4 { grid-column: 5 / span 4; }
+  @media (max-width: 749px) {
+    .dz-span-2, .dz-span-3, .dz-span-4, .dz-span-6, .dz-span-8, .dz-center-8, .dz-center-4 { grid-column: 1 / -1; }
+  }
+
+  /* Bar primitives used by the header, footer and info bars in the next steps */
+  .dz-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--dz-gap-s);
+    height: var(--dz-bar-h);
+    padding: 0 var(--dz-gap);
+    background: var(--dz-bar);
+    color: var(--dz-ink);
+    border-radius: var(--dz-r-ctl);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .dz-bar + .dz-bar { border-top: var(--dz-border) solid var(--dz-divider); }
+  .dz-bars > .dz-bar { border-radius: 0; }
+  .dz-bars > .dz-bar:first-child { border-top-left-radius: var(--dz-r-ctl); border-top-right-radius: var(--dz-r-ctl); }
+  .dz-bars > .dz-bar:last-child { border-bottom-left-radius: var(--dz-r-ctl); border-bottom-right-radius: var(--dz-r-ctl); }
+  .dz-bar a, .dz-bar button { color: inherit; text-decoration: none; transition: color 0.3s ease; }
+  @media (hover: hover) { .dz-bar a:hover, .dz-bar button:hover { color: var(--dz-hover); } }
+  .dz-count { color: var(--dz-grey); margin-left: 4px; }
 
   /* ------------------------------------------------------------------
      Motion
