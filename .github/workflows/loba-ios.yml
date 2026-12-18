@@ -72,6 +72,15 @@ jobs:
             echo "::notice::profile $(basename "$f") is named: $(security cms -D -i "$f" | plutil -extract Name raw -o - -)"
             echo "::notice::profile $(basename "$f") app id: $(security cms -D -i "$f" | plutil -extract Entitlements.application-identifier raw -o - -)"
           done
+      - name: Compare the signing identity with the profiles
+        if: steps.apple.outputs.ready == 'true'
+        run: |
+          echo "::notice::identities: $(security find-identity -v -p codesigning "$KC" | tail -3 | tr '\n' ' ')"
+          for f in "$HOME/Library/MobileDevice/Provisioning Profiles"/loba-*.mobileprovision; do
+            security cms -D -i "$f" | plutil -extract DeveloperCertificates.0 raw -o - - | base64 -d > "$RUNNER_TEMP/pc.der"
+            echo "::notice::$(basename "$f") cert sha1: $(openssl x509 -inform der -in "$RUNNER_TEMP/pc.der" -noout -fingerprint -sha1 | cut -d= -f2)"
+          done
+          security find-certificate -a -Z -p "$KC" | awk '/SHA-1 hash/{print "::notice::keychain cert sha1: " $3}' || true
       - name: Generate the Xcode project
         if: steps.apple.outputs.ready == 'true'
         run: xcodegen generate
