@@ -68,6 +68,10 @@ jobs:
           mkdir -p "$PROFILES"
           printf '%s' "$IOS_PROFILE_APP" | base64 -d > "$PROFILES/loba-app.mobileprovision"
           printf '%s' "$IOS_PROFILE_KEYBOARD" | base64 -d > "$PROFILES/loba-keyboard.mobileprovision"
+          for f in "$PROFILES"/loba-*.mobileprovision; do
+            echo "::notice::profile $(basename "$f") is named: $(security cms -D -i "$f" | plutil -extract Name raw -o - -)"
+            echo "::notice::profile $(basename "$f") app id: $(security cms -D -i "$f" | plutil -extract Entitlements.application-identifier raw -o - -)"
+          done
       - name: Generate the Xcode project
         if: steps.apple.outputs.ready == 'true'
         run: xcodegen generate
