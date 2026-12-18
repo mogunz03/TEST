@@ -1,0 +1,167 @@
+{%- comment -%}
+  DAUZE footer (structure rebuild, step 3). Replaces the fixed glass footer.
+  Sits at the end of the page (never covers content):
+    1. Manifesto, centred, 4 columns wide.
+    2. Bars: left = footer menu + ©, right = newsletter + social links.
+  The manifesto text comes from a Shopify page with the handle "manifesto"
+  (Online Store > Pages; keep it out of menus). Without that page, the default below is shown.
+  Usage: {% render 'bar-footer' %} at the end of <body> in layout/theme.liquid.
+{%- endcomment -%}
+{%- liquid
+  assign footer_menu_handle = 'footer'
+  assign default_manifesto = 'DAUZE comes from dose: the right amount, and nothing more. A counter-dose to overconsumption, we make few pieces, cut to be worn often and kept for years. Minimal in number, maximal in intent.'
+
+  assign manifesto_page = pages['manifesto']
+  assign manifesto = manifesto_page.content | strip_html | strip
+  if manifesto == blank
+    assign manifesto = default_manifesto
+  endif
+
+  assign url_instagram = settings.social_instagram_link
+  assign url_youtube = settings.social_youtube_link
+  assign url_tiktok = settings.social_tiktok_link
+-%}
+
+<footer class="dzf{% if template.name == 'index' %} dzf--fixed{% endif %}" role="contentinfo">
+  <p class="dzf__manifesto">{{ manifesto }}</p>
+
+  <div class="dzf__bars">
+    <nav class="dzf__bar dzf__bar--left" aria-label="Footer">
+      {%- for link in linklists[footer_menu_handle].links -%}
+        {%- assign t = link.title -%}
+        {%- assign tl = t | downcase -%}
+        {%- if tl == 'feed' -%}{%- assign t = 'Gallery' -%}{%- endif -%}
+        <a class="dzf__item" href="{% render 'dauze-link', link: link %}">{{ t }}</a>
+      {%- endfor -%}
+      <span class="dzf__item dzf__copy">&copy; {{ 'now' | date: '%Y' }} {{ shop.name }}</span>
+    </nav>
+
+    <div class="dzf__bar dzf__bar--right">
+      {%- form 'customer', class: 'dzf__news' -%}
+        <input type="hidden" name="contact[tags]" value="newsletter">
+        <label class="dzf__sr" for="dzf-email">Newsletter email</label>
+        <input id="dzf-email" type="email" name="contact[email]" placeholder="Newsletter: email" required autocomplete="email">
+        <button type="submit" aria-label="Subscribe">{% render 'dauze-icon', name: 'arrow-right' %}</button>
+        {%- if form.posted_successfully? -%}
+          <span class="dzf__msg" role="status">Subscribed</span>
+        {%- elsif form.errors -%}
+          <span class="dzf__msg" role="status">{{ form.errors | default_errors }}</span>
+        {%- endif -%}
+      {%- endform -%}
+      {%- if url_instagram != blank -%}<a class="dzf__item" href="{{ url_instagram }}" target="_blank" rel="noopener">Instagram</a>{%- endif -%}
+      {%- if url_youtube != blank -%}<a class="dzf__item" href="{{ url_youtube }}" target="_blank" rel="noopener">YouTube</a>{%- endif -%}
+      {%- if url_tiktok != blank -%}<a class="dzf__item" href="{{ url_tiktok }}" target="_blank" rel="noopener">TikTok</a>{%- endif -%}
+    </div>
+  </div>
+</footer>
+
+{% style %}
+  /* The old fixed footer reserved space at the bottom of every page; this one is in the page flow. */
+  :root { --gf-h: 0px; --bcn-footer-h: 0px; }
+
+  .dzf {
+    position: relative;
+    z-index: 100;
+    margin-top: 60px;
+    border-top: var(--dz-border) solid var(--dz-divider);
+    background: var(--dz-bg);
+    color: var(--dz-ink);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .dzf__manifesto {
+    width: min(calc(var(--dz-grid-col) * 4 + var(--dz-grid-gutter) * 3), calc(100% - 2 * var(--dz-grid-margin)));
+    min-width: min(360px, calc(100% - 2 * var(--dz-grid-margin)));
+    margin: 100px auto;
+    font-size: clamp(16px, 1.4vw, 20px);
+    line-height: 1.15;
+    letter-spacing: 0.01em;
+    text-align: center;
+  }
+  .dzf__bars {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--dz-grid-gutter);
+    padding: 0 var(--dz-inset) var(--dz-inset);
+  }
+  .dzf__bar {
+    display: flex;
+    align-items: center;
+    min-height: var(--dz-bar-h);
+    background: var(--dz-bar);
+    border-radius: var(--dz-r-ctl);
+  }
+  .dzf__bar > * { padding: 0 var(--dz-gap); box-sizing: border-box; }
+  .dzf__bar > * + * { border-left: var(--dz-border) solid var(--dz-divider); }
+  .dzf__item {
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+    color: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.3s ease;
+  }
+  .dzf__copy { color: var(--dz-grey); }
+  @media (hover: hover) { a.dzf__item:hover { color: var(--dz-hover); } }
+  .dzf a:focus-visible, .dzf input:focus-visible, .dzf button:focus-visible { outline: 1px solid var(--dz-ink); outline-offset: -3px; }
+
+  .dzf__news { display: flex; align-items: center; gap: 6px; align-self: stretch; margin: 0; position: relative; }
+  .dzf__news input[type='email'] {
+    width: 200px;
+    height: 100%;
+    padding: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: uppercase;
+    color: inherit;
+    background: none;
+    border: 0;
+    outline: none;
+  }
+  .dzf__news input::placeholder { color: var(--dz-grey); }
+  .dzf__news button { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; color: inherit; background: none; border: 0; cursor: pointer; transition: color 0.3s ease; }
+  @media (hover: hover) { .dzf__news button:hover { color: var(--dz-brand); } }
+  .dzf__news .dz-ico { width: 14px; height: 14px; }
+  .dzf__msg { position: absolute; left: var(--dz-gap); bottom: calc(100% + 6px); color: var(--dz-grey); white-space: nowrap; }
+  .dzf__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+  /* Home scrolls endlessly, so the footer can never be reached: there the bars float at the bottom
+     edge (like the header at the top) and the manifesto is left out. */
+  .dzf--fixed {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    margin: 0;
+    border: 0;
+    background: none;
+    pointer-events: none;
+  }
+  .dzf--fixed .dzf__manifesto { display: none; }
+  .dzf--fixed .dzf__bar { pointer-events: auto; }
+
+  @media (max-width: 749px) {
+    .dzf__manifesto { margin: 72px auto; }
+    .dzf__bars { flex-direction: column; align-items: stretch; gap: 0; }
+    .dzf__bar { min-height: 40px; }
+    .dzf__bar--left {
+      overflow-x: auto;
+      scrollbar-width: none;
+      border-bottom-left-radius: 0;
+      border-bottom-right-radius: 0;
+    }
+    .dzf__bar--left::-webkit-scrollbar { display: none; }
+    .dzf__bar--right {
+      flex-wrap: wrap;
+      border-top: var(--dz-border) solid var(--dz-divider);
+      border-top-left-radius: 0;
+      border-top-right-radius: 0;
+    }
+    /* phones: the email field takes the whole row, centred */
+    .dzf__bar--right .dzf__news { flex: 1 0 100%; min-height: 40px; justify-content: center; }
+    .dzf__bar--right .dzf__news + * { border-left: 0; }
+    .dzf__bar--right > .dzf__item { flex: 1; justify-content: center; min-height: 40px; border-top: var(--dz-border) solid var(--dz-divider); }
+    .dzf__news input[type='email'] { flex: 1; width: auto; font-size: 16px; text-align: center; }
+  }
+{% endstyle %}

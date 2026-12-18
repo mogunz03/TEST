@@ -62,6 +62,10 @@
           assign dz_framed = true
         endif
     endcase
+    comment
+      Step 3: the footer is now part of the page, so text pages scroll normally (no fixed frame).
+    endcomment
+    assign dz_framed = false
   -%}
   <body class="page-width-{{ settings.page_width }} card-hover-effect-{{ settings.card_hover_effect }}{% if dz_framed %} dz-framed-page{% endif %}">
     {% render 'skip-to-content-link', href: '#MainContent', text: 'accessibility.skip_to_text' %}
@@ -177,6 +181,7 @@
     {% if settings.quick_add or settings.mobile_quick_add %}
       {% render 'quick-add-modal' %}
     {% endif %}
-    {% render 'global-footer', framed: dz_framed %}
+    {% comment %} Step 3 of the structure rebuild: manifesto + bars footer in the page flow (global-footer kept, unused). {% endcomment %}
+    {% render 'bar-footer' %}
   </body>
 </html>

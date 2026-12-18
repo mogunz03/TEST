@@ -73,6 +73,12 @@
   }
   html body { -webkit-font-smoothing: antialiased; }
 
+  /* Text and utility pages start below the top-left header (product, collection, cart and home have their own spacing). */
+  {%- assign dz_pt = 'page,policy,search,404,blog,article,list-collections,captcha' | split: ',' -%}
+  {%- if template.suffix != 'gallery' and dz_pt contains request.page_type or request.page_type contains 'customers' -%}
+  .content-for-layout { padding-top: calc(var(--dz-inset) + 30px + var(--dz-bar-h) + 40px); }
+  {%- endif -%}
+
   /* Grid helper for the new layouts: .dz-grid + .dz-span-N (1..12) */
   .dz-grid {
     display: grid;
