@@ -54,3 +54,11 @@ targets:
             IsASCIICapable: false
             PrimaryLanguage: en-US
             RequestsOpenAccess: true
+schemes:
+  # Shared, so Xcode Cloud can see it. Same build as the GitHub Action's -scheme LOBA.
+  LOBA:
+    build:
+      targets:
+        LOBA: all
+    archive:
+      config: Release
