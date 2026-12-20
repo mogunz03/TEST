@@ -6,6 +6,27 @@
   lang="{{ request.locale.iso_code }}"
 >
   <head>
+    {%- comment -%}
+      Dark mode. Runs before anything paints, so there is no white flash.
+      First visit follows the phone/computer setting; the toggle (header + footer) overrides it
+      and the choice is remembered on that browser.
+    {%- endcomment -%}
+    <script>
+      (function () {
+        var d = document.documentElement, k = 'dz-theme', mq = window.matchMedia && matchMedia('(prefers-color-scheme: dark)');
+        function saved() { try { return localStorage.getItem(k); } catch (e) { return null; } }
+        function apply(t) { d.setAttribute('data-dz-theme', t); }
+        apply(saved() || (mq && mq.matches ? 'dark' : 'light'));
+        if (mq && mq.addEventListener) mq.addEventListener('change', function (e) { if (!saved()) apply(e.matches ? 'dark' : 'light'); });
+        document.addEventListener('click', function (e) {
+          var b = e.target.closest && e.target.closest('[data-dz-theme-toggle]');
+          if (!b) return;
+          var t = d.getAttribute('data-dz-theme') === 'dark' ? 'light' : 'dark';
+          apply(t);
+          try { localStorage.setItem(k, t); } catch (err) {}
+        });
+      })();
+    </script>
     {%- if settings.favicon != blank -%}
       <link
         rel="icon"

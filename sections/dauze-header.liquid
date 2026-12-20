@@ -93,6 +93,7 @@
         </a>
       {%- endfor -%}
       <span class="dzh__spacer"></span>
+      <button class="dzh__item dz-mode" type="button" data-dz-theme-toggle aria-label="Dark mode" title="Dark mode"><span class="dz-mode__dot" aria-hidden="true"></span></button>
       <button class="dzh__item" type="button" aria-expanded="false" aria-controls="dzh-menu" data-dzh-menu-btn>{{ section.settings.label_menu | default: 'Menu' }}</button>
       <a class="dzh__item" href="{{ routes.cart_url }}" data-dzh-cart>{{ section.settings.label_cart | default: 'Cart' }}{%- if show_counts -%}<span class="dz-count" data-dzh-cart-count>{{ cart_label }}</span>{%- endif -%}</a>
     </nav>
@@ -138,6 +139,8 @@
       {%- if section.settings.show_account and shop.customer_accounts_enabled -%}
         <a class="dzh__line dzh__menu-item" href="{{ routes.account_url }}">Account</a>
       {%- endif -%}
+
+      <button class="dzh__line dzh__menu-item dz-mode dz-mode--text dzh__mode-row" type="button" data-dz-theme-toggle><span class="dz-mode__dot" aria-hidden="true"></span><span class="dz-mode__on">Light mode</span><span class="dz-mode__off">Dark mode</span></button>
 
       {%- if localization.available_currencies.size > 1 -%}
         {%- form 'localization', class: 'dzh__line dzh__currency' -%}
@@ -210,6 +213,7 @@
   .dzh__line--nav { gap: 14px; }
   .dzh__item.is-active, .dzh__item[aria-expanded='true'] { color: var(--dz-grey); }
   .dzh__spacer { flex: 1; }
+  .dzh__mode-row { display: none; width: 100%; justify-content: flex-start; }
 
   .dzh__menu[hidden] { display: none; }
   .dzh__menu-item {
@@ -268,6 +272,9 @@
     .dzh__line--logo { height: var(--dz-bar-h); }
     .dzh__line--nav { gap: 12px; }
     .dzh__menu-item, .dzh__search, .dzh__currency { min-height: 40px; }   /* finger-sized rows */
+    /* Phones: the bar is full, so the dark-mode switch moves into the dropdown */
+    .dzh__line--nav .dz-mode { display: none; }
+    .dzh__mode-row { display: flex; }
   }
 {% endstyle %}
 

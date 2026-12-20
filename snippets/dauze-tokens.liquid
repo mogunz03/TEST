@@ -303,4 +303,119 @@
     stroke-linejoin: round;
   }
   .dz-ico * { vector-effect: non-scaling-stroke; }
+
+  /* ------------------------------------------------------------------
+     DARK MODE
+     html[data-dz-theme='dark'] is set by the script at the top of layout/theme.liquid
+     (system setting on first visit, then the header / footer toggle).
+     Every colour below overrides the light value; section colour settings in the editor
+     still drive light mode.
+     ------------------------------------------------------------------ */
+  .dz-mode { display: inline-flex; align-items: center; gap: 6px; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  .dz-mode__dot {
+    width: 9px; height: 9px; flex: none;
+    border: 1px solid currentColor; border-radius: 50%;
+    background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+  }
+  .dz-mode--text .dz-mode__on { display: none; }
+  html[data-dz-theme='dark'] .dz-mode--text .dz-mode__on { display: inline; }
+  html[data-dz-theme='dark'] .dz-mode--text .dz-mode__off { display: none; }
+  html[data-dz-theme='dark'] .dz-mode__dot { transform: rotate(180deg); }
+  @media (hover: hover) { .dz-mode:hover { color: var(--dz-hover); } }
+
+  html[data-dz-theme='dark'] {
+    color-scheme: dark;
+    --dz-bg: #0e0e0e;
+    --dz-bar: rgb(34 34 34 / 0.55);
+    --dz-ink: #ececec;
+    --dz-grey: #6f6f6f;
+    --dz-hover: #a8a8a8;
+    --dz-divider: #2a2a2a;
+    --dz-overlay: rgb(14 14 14 / 0.8);
+    --dz-hairline: rgb(255 255 255 / 0.12);
+    /* Behind product cut-outs. Several DAUZE pieces are black: on a black page they vanish,
+       so photos sit on a mid-grey plate. */
+    --dz-plate: #5c5c5c;
+  }
+  html[data-dz-theme='dark'],
+  html[data-dz-theme='dark'] [class*='color-scheme-'] {
+    --color-background: rgb(14 14 14);
+    --color-background-rgb: 14 14 14;
+    --color-foreground: rgb(236 236 236);
+    --color-foreground-rgb: 236 236 236;
+    --color-foreground-heading: rgb(236 236 236);
+    --color-foreground-heading-rgb: 236 236 236;
+    --color-border: rgb(42 42 42);
+    --color-border-rgb: 42 42 42;
+    --color-shadow: rgb(0 0 0);
+    --color-shadow-rgb: 0 0 0;
+    --color-primary-button-text: rgb(14 14 14);
+    --color-primary-button-background: rgb(236 236 236);
+    --color-primary-button-border: rgb(236 236 236);
+    --color-primary-button-hover-text: rgb(255 255 255);
+    --color-primary-button-hover-background: rgb(239 80 0);
+    --color-primary-button-hover-border: rgb(239 80 0);
+    --color-secondary-button-text: rgb(236 236 236);
+    --color-secondary-button-background: rgb(14 14 14);
+    --color-secondary-button-border: rgb(236 236 236);
+    --color-secondary-button-hover-text: rgb(239 80 0);
+    --color-secondary-button-hover-background: rgb(14 14 14);
+    --color-secondary-button-hover-border: rgb(239 80 0);
+    --color-input-background: rgb(24 24 24);
+    --color-input-text: rgb(236 236 236);
+    --color-input-text-rgb: 236 236 236;
+    --color-input-border: rgb(58 58 58);
+    --color-input-hover-background: rgb(30 30 30);
+    --color-variant-background: rgb(14 14 14);
+    --color-variant-border: rgb(58 58 58);
+    --color-variant-text: rgb(236 236 236);
+    --color-variant-text-rgb: 236 236 236;
+    --color-variant-hover-background: rgb(30 30 30);
+    --color-variant-hover-text: rgb(236 236 236);
+    --color-variant-hover-border: rgb(236 236 236);
+    --color-selected-variant-background: rgb(236 236 236);
+    --color-selected-variant-border: rgb(236 236 236);
+    --color-selected-variant-text: rgb(14 14 14);
+    --color-selected-variant-hover-background: rgb(236 236 236);
+    --color-selected-variant-hover-text: rgb(14 14 14);
+    --color-selected-variant-hover-border: rgb(236 236 236);
+    --opacity-5-15: 0.15;
+    --opacity-10-25: 0.25;
+    --opacity-35-55: 0.55;
+    --opacity-40-60: 0.6;
+    --opacity-30-60: 0.6;
+  }
+  html[data-dz-theme='dark'] body { background-color: var(--dz-bg); color: var(--dz-ink); }
+
+  /* DAUZE sections: their editor colours are light-mode colours, so dark mode replaces them. */
+  html[data-dz-theme='dark'] :is([id^='bcn-product-'], [id^='bcoll-'], [id^='bcart-'], [id^='pb-'], [id^='il-']) {
+    --bcn-bg: var(--dz-bg) !important; --bcn-fg: var(--dz-ink) !important; --bcn-muted: var(--dz-grey) !important;
+    --bcn-hairline: var(--dz-divider) !important; --bcn-atc-bg: var(--dz-ink) !important; --bcn-atc-fg: var(--dz-bg) !important;
+    --bcn-overlay-bg: var(--dz-bg) !important;
+    --bc-bg: var(--dz-bg) !important; --bc-fg: var(--dz-ink) !important; --bc-muted: var(--dz-grey) !important;
+    --bc-hairline: var(--dz-divider) !important; --bc-btn-bg: var(--dz-ink) !important; --bc-btn-fg: var(--dz-bg) !important;
+    --pb-bg: var(--dz-bg) !important; --pb-fg: var(--dz-ink) !important; --pb-muted: var(--dz-grey) !important;
+    --il-bg: var(--dz-bg) !important; --il-fg: var(--dz-ink) !important; --il-muted: var(--dz-grey) !important;
+    --il-btn-bg: var(--dz-ink) !important; --il-btn-fg: var(--dz-bg) !important;
+  }
+  /* Product photos: grey plate, no multiply (multiply on a dark page turns everything black) */
+  html[data-dz-theme='dark'] :is([class*='bcoll__card-img-'], [class*='bcn-media-item-'], [class*='bcn-img-counter__thumb-'], [class*='bcart__item-img-'], [class*='il-card__img-'], .dz-look__media) {
+    background: var(--dz-plate) !important;
+  }
+  html[data-dz-theme='dark'] [class*='bcoll__card-img-'] { margin: 8% 8% 0 !important; border-radius: var(--dz-r-ctl); }
+  html[data-dz-theme='dark'] [class*='bcoll__card-img-'] img { mix-blend-mode: normal !important; }
+  /* Store-name / logo image in the header: logos are drawn in black, so invert it */
+  html[data-dz-theme='dark'] .dzh__logo img { filter: invert(1); }
+  /* Leftover hard-coded light colours inside DAUZE sections */
+  html[data-dz-theme='dark'] :is([class*='pb-form__field-'] input, [class*='pb-form__field-'] textarea, [class*='pb-form__field-'] select) {
+    color: var(--dz-ink) !important; background: var(--color-input-background) !important; border-color: var(--color-input-border) !important;
+  }
+  html[data-dz-theme='dark'] [class*='bcart__qty-'] button:hover { background: rgb(255 255 255 / 0.06) !important; }
+  html[data-dz-theme='dark'] .dz-look { --dz-look-ink: #ececec; --dz-look-bg: #0e0e0e; }
+  html[data-dz-theme='dark'] .dz-look__sheet, html[data-dz-theme='dark'] .dz-look__card { background: rgb(24 24 24 / 0.94) !important; border-color: rgb(255 255 255 / 0.1) !important; color: var(--dz-ink); }
+  html[data-dz-theme='dark'] .dz-look__size[aria-checked='true'] { color: #0e0e0e; }
+  html[data-dz-theme='dark'] .dz-look__size { border-color: rgb(255 255 255 / 0.2) !important; }
+  html[data-dz-theme='dark'] .dz-look__add { color: #0e0e0e; }
+  html[data-dz-theme='dark'] .dz-look__add:not(:disabled):is(:hover, :active) { color: #fff; }
+  html[data-dz-theme='dark'] .dz-frame:focus-visible { outline-color: rgb(255 255 255 / 0.35); }
 </style>

@@ -33,6 +33,7 @@
         {%- if tl == 'feed' -%}{%- assign t = 'Gallery' -%}{%- endif -%}
         <a class="dzf__item" href="{% render 'dauze-link', link: link %}">{{ t }}</a>
       {%- endfor -%}
+      <button class="dzf__item dz-mode dz-mode--text" type="button" data-dz-theme-toggle><span class="dz-mode__dot" aria-hidden="true"></span><span class="dz-mode__on">Light mode</span><span class="dz-mode__off">Dark mode</span></button>
       <span class="dzf__item dzf__copy">&copy; {{ 'now' | date: '%Y' }} {{ shop.name }}</span>
     </nav>
 
