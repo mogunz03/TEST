@@ -40,6 +40,8 @@ targets:
           - UIInterfaceOrientationLandscapeRight
         NSMicrophoneUsageDescription: "L.O.B.A listens only while you hold the mic key on the keyboard, and turns speech into text on your iPhone."
         NSSpeechRecognitionUsageDescription: "L.O.B.A turns your speech into text on your iPhone. Nothing is sent anywhere."
+        # Export compliance: no non-exempt encryption (speech stays on the phone). TestFlight stops asking.
+        ITSAppUsesNonExemptEncryption: false
     dependencies:
       - target: LOBAKeyboard
         embed: true
