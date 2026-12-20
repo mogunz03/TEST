@@ -160,7 +160,10 @@
     z-index: 2000;
     top: var(--dz-inset);
     left: var(--dz-inset);
-    width: max(var(--dzh-w), 300px);
+    /* at least 3 grid columns wide, wider if the menu labels need it (never wraps onto two lines) */
+    width: max-content;
+    min-width: max(var(--dzh-w), 300px);
+    max-width: calc(100vw - 2 * var(--dz-inset));
     color: var(--dz-ink);
     font-size: 10px;
     letter-spacing: 0.02em;
@@ -199,10 +202,12 @@
     background: none;
     border: 0;
     text-decoration: none;
+    white-space: nowrap;
     cursor: pointer;
     transition: color 0.3s ease;
   }
   .dzh__item .dz-count { margin-left: 0; }
+  .dzh__line--nav { gap: 14px; }
   .dzh__item.is-active, .dzh__item[aria-expanded='true'] { color: var(--dz-grey); }
   .dzh__spacer { flex: 1; }
 
@@ -253,9 +258,15 @@
       left: var(--dz-inset);
       right: var(--dz-inset);
       width: auto;
+      min-width: 0;
+      max-width: none;
     }
+    /* phones: if the labels are longer than the screen, the bar scrolls sideways instead of wrapping */
+    .dzh__line--nav { overflow-x: auto; scrollbar-width: none; }
+    .dzh__line--nav::-webkit-scrollbar { display: none; }
+    .dzh { font-size: 9.5px; }
     .dzh__line--logo { height: var(--dz-bar-h); }
-    .dzh__line--nav { gap: 14px; }
+    .dzh__line--nav { gap: 12px; }
     .dzh__menu-item, .dzh__search, .dzh__currency { min-height: 40px; }   /* finger-sized rows */
   }
 {% endstyle %}

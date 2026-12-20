@@ -508,6 +508,10 @@
   }
   .bcoll__empty-{{ section.id }} { border-radius: var(--dz-radius-md, 12px); overflow: hidden; }
   .bcoll__drawer-{{ section.id }} { border-radius: 0 var(--dz-radius-lg, 16px) var(--dz-radius-lg, 16px) 0; }
+
+  /* Clear the fixed top-left header: 50px between the header and the Refine row */
+  #bcoll-{{ section.id }},
+  #bcoll-{{ section.id }}[id] { padding-top: calc(var(--dz-header-bottom, 78px) + 50px); }
 {% endstyle %}
 
 <div id="bcoll-{{ section.id }}">
@@ -541,13 +545,7 @@
     </button>
 
     <div class="bcoll__title-wrap-{{ section.id }}">
-      {%- if section.settings.show_breadcrumb -%}
-        <div class="bcoll__breadcrumb-{{ section.id }}">
-          <a href="{{ routes.root_url }}">{{ section.settings.home_label }}</a>
-          <span class="sep">/</span>
-          <span>{{ collection.title }}</span>
-        </div>
-      {%- endif -%}
+      {%- comment -%} breadcrumb removed: the logo and the header links already lead home {%- endcomment -%}
       <h1 class="bcoll__title-{{ section.id }}">{{ collection.title }}</h1>
     </div>
 

@@ -562,6 +562,9 @@
       right: var(--dz-inset, 12px);
     }
   }
+
+  /* Clear the fixed top-left header: 50px above BACK, with the category below it */
+  #bcn-product-{{ section.id }}[id] { padding-top: calc(var(--dz-header-bottom, 78px) + 50px); }
 {% endstyle %}
 
 {%- liquid
