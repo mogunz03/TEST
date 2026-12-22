@@ -9,7 +9,7 @@ Draft for all 23 live products (checked against www.dauze.shop on 22 Dec 2026). 
      `<p>Made from upcycled official Los Angeles Lakers garments. DAUZE is not affiliated with or endorsed by the NBA or the Los Angeles Lakers.</p>`
      Keep the original garment receipts or source records: they are what proves the logos are genuine if anyone asks.
    - **If licensed:** add `<p>Officially licensed NBA product.</p>` only if your licence allows that wording, and check whether it requires its own text or a hologram tag. Only then can "Lakers" go in the SEO title, which brings search traffic. Send me the licence wording and I will rewrite those two SEO titles.
-   - Six products are also tagged "LAKERS" without showing the logo. Under both cases the tag goes: it attracts the wrong searches and adds risk for nothing.
+   - Six products are tagged "LAKERS", and four of them don't show the logo at all. Under both cases the tag goes from all six: it attracts the wrong searches and adds risk for nothing.
 2. **The winter set price is contradictory.** Shopify shows $61. The description says "$50 non-refundable deposit" and also "Deposit Due Today: $61.00". Pick one number. Google Shopping will show $61 as the price of a $149.99 set.
 3. **Old copy names the wrong products.** H-1 is described as "D2-SHIFT", the hooded quilted jacket as "X-Lite Puffer", LA-42 as "the Disruptor", T-9 as a "Bomber". Google indexes these mismatches.
 
