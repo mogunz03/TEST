@@ -4,7 +4,12 @@ Draft for all 23 live products (checked against www.dauze.shop on 22 Dec 2026). 
 
 ## Read first
 
-1. **Two products carry the Lakers logo.** The SW-03 sweatpants (knee patch) and the LA-42 sweatshirt (patches) show it in the photos. Six products are also tagged "LAKERS", and the LA-42 text says "rep your Lakers pride". If these are not licensed by the NBA, selling them under that name is trademark infringement: Shopify can take the listings down on a complaint, and the NBA enforces its marks. This copy removes "Lakers" from every name, tag, description and SEO field. Whether to keep selling the two pieces is your call.
+1. **Two products carry the Lakers logo** (SW-03 sweatpants, LA-42 sweatshirt). You said they are licensed or upcycled. Those two cases need different wording, so use the one that is true. Under both, the name, tags and SEO fields below stay free of "Lakers", because using the team name as a search keyword is where trademark complaints start.
+   - **If upcycled** (made from genuine Lakers garments, no licence): add this as the last line of both descriptions, word for word:
+     `<p>Made from upcycled official Los Angeles Lakers garments. DAUZE is not affiliated with or endorsed by the NBA or the Los Angeles Lakers.</p>`
+     Keep the original garment receipts or source records: they are what proves the logos are genuine if anyone asks.
+   - **If licensed:** add `<p>Officially licensed NBA product.</p>` only if your licence allows that wording, and check whether it requires its own text or a hologram tag. Only then can "Lakers" go in the SEO title, which brings search traffic. Send me the licence wording and I will rewrite those two SEO titles.
+   - Six products are also tagged "LAKERS" without showing the logo. Under both cases the tag goes: it attracts the wrong searches and adds risk for nothing.
 2. **The winter set price is contradictory.** Shopify shows $61. The description says "$50 non-refundable deposit" and also "Deposit Due Today: $61.00". Pick one number. Google Shopping will show $61 as the price of a $149.99 set.
 3. **Old copy names the wrong products.** H-1 is described as "D2-SHIFT", the hooded quilted jacket as "X-Lite Puffer", LA-42 as "the Disruptor", T-9 as a "Bomber". Google indexes these mismatches.
 
@@ -333,7 +338,7 @@ unisex, sweatpants, joggers, black
 
 Was: *WIDE FIT PANTS LIMITED EDITION* · link: `/products/dauze-wide-fit-sweatpants-limited-edition`
 
-> **Check:** The knee patch shows the Lakers logo. See "Read first".
+> **Check:** Lakers logo on the knee patch. Add ONE line to the end of the description, see "Read first" point 1.
 
 **Name**
 ```
@@ -503,7 +508,7 @@ unisex, coat, trench, quilted, winter, black
 
 Was: *LA-42  PATCHED SWEATSHIRTS LIMITED EDITION* · link: `/products/dauze-unisex-patched-sweatshirts-limited-edition`
 
-> **Check:** Shows the Lakers logo and the old copy says "rep your Lakers pride". See "Read first".
+> **Check:** Lakers logo on the patches. Add ONE line to the end of the description, see "Read first" point 1.
 
 **Name**
 ```
