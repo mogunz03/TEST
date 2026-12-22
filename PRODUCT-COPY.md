@@ -4,12 +4,12 @@ Draft for all 23 live products (checked against www.dauze.shop on 22 Dec 2026). 
 
 ## Read first
 
-1. **Two products carry the Lakers logo** (SW-03 sweatpants, LA-42 sweatshirt). You said they are licensed or upcycled. Those two cases need different wording, so use the one that is true. Under both, the name, tags and SEO fields below stay free of "Lakers", because using the team name as a search keyword is where trademark complaints start.
-   - **If upcycled** (made from genuine Lakers garments, no licence): add this as the last line of both descriptions, word for word:
-     `<p>Made from upcycled official Los Angeles Lakers garments. DAUZE is not affiliated with or endorsed by the NBA or the Los Angeles Lakers.</p>`
-     Keep the original garment receipts or source records: they are what proves the logos are genuine if anyone asks.
-   - **If licensed:** add `<p>Officially licensed NBA product.</p>` only if your licence allows that wording, and check whether it requires its own text or a hologram tag. Only then can "Lakers" go in the SEO title, which brings search traffic. Send me the licence wording and I will rewrite those two SEO titles.
-   - Six products are tagged "LAKERS", and four of them don't show the logo at all. Under both cases the tag goes from all six: it attracts the wrong searches and adds risk for nothing.
+1. **Two products carry the Lakers logo** (SW-03 sweatpants, LA-42 sweatshirt). They are upcycled from genuine Lakers garments, so:
+   - Their descriptions end with: "Made from upcycled official Los Angeles Lakers garments. DAUZE is not affiliated with or endorsed by the NBA or the Los Angeles Lakers." Keep that line: it says truthfully what the piece is and that you are not claiming to be the team.
+   - "Upcycled" goes in their names and SEO titles instead of "Lakers". It is a real search term and fits the DAUZE story (few pieces, kept for years).
+   - "Lakers" stays out of names, tags and SEO titles. Using the team name to rank is what usually triggers complaints.
+   - Six products are tagged "LAKERS", and four of them don't show the logo at all. The tag goes from all six.
+   - Keep receipts or source records for the original garments: they prove the logos are genuine if a complaint comes in.
 2. **The winter set price is contradictory.** Shopify shows $61. The description says "$50 non-refundable deposit" and also "Deposit Due Today: $61.00". Pick one number. Google Shopping will show $61 as the price of a $149.99 set.
 3. **Old copy names the wrong products.** H-1 is described as "D2-SHIFT", the hooded quilted jacket as "X-Lite Puffer", LA-42 as "the Disruptor", T-9 as a "Bomber". Google indexes these mismatches.
 
@@ -334,33 +334,34 @@ cl-01-practical-sweatpants-black
 unisex, sweatpants, joggers, black
 ```
 
-## 11. SW-03 Wide Sweatpants, Diamond Patch, Sand (Limited)
+## 11. SW-03 Upcycled Wide Sweatpants, Sand (Limited)
 
 Was: *WIDE FIT PANTS LIMITED EDITION* · link: `/products/dauze-wide-fit-sweatpants-limited-edition`
 
-> **Check:** Lakers logo on the knee patch. Add ONE line to the end of the description, see "Read first" point 1.
+> **Check:** The last paragraph (upcycled, not affiliated) must stay: it is what makes the logo on the patch defensible.
 
 **Name**
 ```
-SW-03 Wide Sweatpants, Diamond Patch, Sand (Limited)
+SW-03 Upcycled Wide Sweatpants, Sand (Limited)
 ```
 **Description (HTML)**
 ```html
-<p>Full-cut sweatpants in sand with a diamond-shaped patch at the knee. Limited edition.</p>
+<p>Full-cut sweatpants in sand, with diamond-shaped knee patches cut from upcycled garments. Limited edition.</p>
 <ul><li>Adjustable drawstring waist</li><li>Front pleats</li><li>Hidden side and back pockets</li><li>Unisex. Sizes M to XL</li></ul>
+<p>Made from upcycled official Los Angeles Lakers garments. DAUZE is not affiliated with or endorsed by the NBA or the Los Angeles Lakers.</p>
 ```
-**SEO title** (54/60)
+**SEO title** (53/60)
 ```
-SW-03 Wide Sweatpants with Diamond Patch, Sand | DAUZE
+SW-03 Upcycled Wide Sweatpants, Sand, Limited | DAUZE
 ```
-**Meta description** (122/155)
+**Meta description** (131/155)
 ```
-Limited-edition wide sweatpants in sand with a diamond knee patch, front pleats and hidden pockets. Unisex, sizes M to XL.
+Limited-edition wide sweatpants in sand with upcycled diamond knee patches, front pleats and hidden pockets. Unisex, sizes M to XL.
 ```
 **Type:** Sweatpants  
 **Tags:**
 ```
-unisex, sweatpants, wide leg, limited edition, sand
+unisex, sweatpants, wide leg, limited edition, upcycled, sand
 ```
 
 ## 12. DN-01 Two-Tone Patched Denim Trousers, Rust
@@ -504,33 +505,34 @@ Unisex black double trench coat: a quilted long coat layered under a second shel
 unisex, coat, trench, quilted, winter, black
 ```
 
-## 17. LA-42 Patched Sweatshirt (Limited)
+## 17. LA-42 Upcycled Patchwork Sweatshirt (Limited)
 
 Was: *LA-42  PATCHED SWEATSHIRTS LIMITED EDITION* · link: `/products/dauze-unisex-patched-sweatshirts-limited-edition`
 
-> **Check:** Lakers logo on the patches. Add ONE line to the end of the description, see "Read first" point 1.
+> **Check:** The last paragraph (upcycled, not affiliated) must stay: it is what makes the logo on the patches defensible.
 
 **Name**
 ```
-LA-42 Patched Sweatshirt (Limited)
+LA-42 Upcycled Patchwork Sweatshirt (Limited)
 ```
 **Description (HTML)**
 ```html
-<p>A patchwork sweatshirt: sand, black and printed fabrics cut and joined into one piece. Limited edition.</p>
+<p>A patchwork sweatshirt: sand, black and printed fabrics, partly cut from upcycled garments, joined into one piece. Limited edition.</p>
 <ul><li>Patchwork construction</li><li>Unisex cut, made for every body</li><li>Sizes M to XL</li></ul>
+<p>Made from upcycled official Los Angeles Lakers garments. DAUZE is not affiliated with or endorsed by the NBA or the Los Angeles Lakers.</p>
 ```
-**SEO title** (49/60)
+**SEO title** (52/60)
 ```
-LA-42 Patched Sweatshirt, Limited Edition | DAUZE
+LA-42 Upcycled Patchwork Sweatshirt, Limited | DAUZE
 ```
-**Meta description** (101/155)
+**Meta description** (118/155)
 ```
-Limited-edition unisex patchwork sweatshirt in sand, black and printed fabrics. Sizes M to XL. DAUZE.
+Limited-edition unisex patchwork sweatshirt in sand, black and printed fabrics, partly upcycled. Sizes M to XL. DAUZE.
 ```
 **Type:** Hoodies & Sweatshirts  
 **Tags:**
 ```
-unisex, sweatshirt, patched, limited edition
+unisex, sweatshirt, patchwork, limited edition, upcycled
 ```
 
 ## 18. DN-04 Two-Tone Denim Overshirt, Puffed Pockets, Rust
