@@ -10,7 +10,7 @@ Draft for all 23 live products (checked against www.dauze.shop on 22 Dec 2026). 
    - "Lakers" stays out of names, tags and SEO titles. Using the team name to rank is what usually triggers complaints.
    - Six products are tagged "LAKERS", and four of them don't show the logo at all. The tag goes from all six.
    - Keep receipts or source records for the original garments: they prove the logos are genuine if a complaint comes in.
-2. **The winter set price is contradictory.** Shopify shows $61. The description says "$50 non-refundable deposit" and also "Deposit Due Today: $61.00". Pick one number. Google Shopping will show $61 as the price of a $149.99 set.
+2. **Winter set deposit is $61.** The old text also said "$50"; the new copy uses $61 everywhere and puts "Pre-order Deposit" in the name, so the $61 shown as the price reads honestly. Still missing: when and how the $88.99 balance is collected (see product 1).
 3. **Old copy names the wrong products.** H-1 is described as "D2-SHIFT", the hooded quilted jacket as "X-Lite Puffer", LA-42 as "the Disruptor", T-9 as a "Bomber". Google indexes these mismatches.
 
 ## Naming scheme
@@ -47,29 +47,30 @@ Products → open the product →
 
 ---
 
-## 1. SET-01 Winter Set, Rust (Pre-order)
+## 1. SET-01 Winter Set, Rust (Pre-order Deposit)
 
 Was: *WINTER BUNDLE* · link: `/products/winter-bundle`
 
-> **Check:** Price shows $61 but the text says $50 deposit and also $61 deposit. Pick one. Google and buyers read $61 as the price of the set.
+> **Check:** Say in the description when and how the $88.99 balance is collected (for example: payment link before shipping). Buyers need that before paying a non-refundable deposit, and I could not find it anywhere.
 
 **Name**
 ```
-SET-01 Winter Set, Rust (Pre-order)
+SET-01 Winter Set, Rust (Pre-order Deposit)
 ```
 **Description (HTML)**
 ```html
 <p>The SW-02 side-zip hoodie and the SW-01 oversized sweatpants, sold together in rust. Made to order: we don't mass-produce, each set is cut once it is ordered.</p>
 <ul><li>Hoodie: side zips to change the silhouette, layered front panel with a central pocket</li><li>Sweatpants: wide leg, elastic waist, red cross appliqués</li><li>Matching cotton finish</li><li>Unisex. Sizes S to 2XL</li><li>Free delivery</li></ul>
-<p>Pre-order: today you pay a non-refundable deposit that reserves the set. The balance is due before shipping.</p>
+<p><strong>This is a pre-order deposit.</strong></p>
+<ul><li>Set price: $149.99</li><li>Deposit paid today: $61.00 (non-refundable, reserves your set)</li><li>Remaining balance: $88.99</li></ul>
 ```
-**SEO title** (52/60)
+**SEO title** (56/60)
 ```
-SET-01 Winter Set: Hoodie & Sweatpants, Rust | DAUZE
+SET-01 Winter Set Pre-order: Hoodie & Sweatpants | DAUZE
 ```
-**Meta description** (145/155)
+**Meta description** (139/155)
 ```
-Rust side-zip hoodie and oversized sweatpants, sold as a set. Made to order, unisex, sizes S to 2XL, free delivery. Reserve yours with a deposit.
+Pre-order the rust side-zip hoodie and oversized sweatpants set: $61 deposit today, $149.99 in total. Made to order, unisex, free delivery.
 ```
 **Type:** Sets  
 **Tags:**
