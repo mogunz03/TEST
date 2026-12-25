@@ -23,340 +23,220 @@
 {%- endif -%}
 
 {% style %}
+  /* Cart on the shared DAUZE system (snippets/dauze-tokens.liquid): same grid, type, bars and
+     buttons as the product and collection pages, in day and night mode. Colours come from the
+     --dz-* tokens; the colour settings below are kept only for compatibility. */
   #bcart-{{ section.id }} {
-    --bc-bg: {{ section.settings.bg_color | default: 'var(--color-background)' }};
-    --bc-fg: {{ section.settings.text_color }};
-    --bc-muted: {{ section.settings.muted_color }};
-    --bc-hairline: {{ section.settings.hairline_color }};
-    --bc-accent: {{ section.settings.accent_color }};
-    --bc-btn-bg: {{ section.settings.btn_bg }};
-    --bc-btn-fg: {{ section.settings.btn_fg }};
-    --bc-font-h: {{ heading_font }};
-    --bc-font-b: {{ body_font }};
-    --bc-font-mono: var(--font-body--family);
-
-    background: var(--bc-bg);
-    color: var(--bc-fg);
-    font-family: var(--bc-font-b);
-    min-height: 80vh;
-    min-height: 80dvh;
-    padding: 100px 24px 24px; /* room above the footer is reserved page-wide (global-footer) */
+    color: var(--dz-ink);
+    font-family: var(--dz-font);
+    min-height: 70vh;
+    min-height: 70dvh;
+    padding: calc(var(--dz-header-bottom, 78px) + 50px) var(--dz-grid-margin) 96px;
     box-sizing: border-box;
   }
-
   #bcart-{{ section.id }} *,
   #bcart-{{ section.id }} *::before,
   #bcart-{{ section.id }} *::after { box-sizing: border-box; }
 
-  /* EMPTY STATE */
-  .bcart__empty-{{ section.id }} {
-    max-width: 1200px;
-    margin: 40px auto;
-    text-align: left;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 24px;
-  }
-  .bcart__empty-eyebrow-{{ section.id }} {
-    font-family: var(--bc-font-mono);
-    font-size: 10px;
-    letter-spacing: 0.08em;
-    color: var(--bc-muted);
-    text-transform: uppercase;
-  }
+  /* labels, names, prices: display face; small grey labels like the rest of the site */
+  .bcart__title-{{ section.id }},
   .bcart__empty-title-{{ section.id }} {
-    font-family: var(--bc-font-h);
-    font-size: var(--dz-fs-title, clamp(16px, 1.5vw, 20px));
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-    line-height: 1.1;
     margin: 0;
+    font-family: var(--dz-font-display);
+    font-size: var(--dz-fs-title);
+    font-weight: 400;
+    letter-spacing: var(--dz-tracking-title);
+    text-transform: uppercase;
+    line-height: 1.3;
   }
-  .bcart__btn-{{ section.id }} {
-    display: inline-block;
-    background: var(--bc-btn-bg);
-    color: var(--bc-btn-fg);
-    border: none;
-    padding: 14px 28px;
-    font-family: var(--bc-font-h);
-    font-size: 10px; font-weight: 700;
-    letter-spacing: 0.1em; text-transform: uppercase;
-    text-decoration: none;
-    cursor: pointer;
-    transition: background-color 0.2s ease, color 0.2s ease;
-  }
-  @media (hover: hover) {
-    .bcart__btn-{{ section.id }}:hover { background: var(--dz-brand, #ef5000); color: #fff; }
+  .bcart__count-{{ section.id }},
+  .bcart__empty-eyebrow-{{ section.id }},
+  .bcart__item-variant-{{ section.id }},
+  .bcart__note-{{ section.id }} label,
+  .bcart__row-{{ section.id }} .label {
+    font-family: var(--dz-font-display);
+    font-size: var(--dz-fs-label);
+    font-weight: 400;
+    letter-spacing: var(--dz-tracking-label);
+    text-transform: uppercase;
+    color: var(--dz-grey);
   }
 
-  /* FILLED STATE */
-  .bcart__wrap-{{ section.id }} {
-    max-width: 1200px;
-    margin: 0 auto;
-  }
+  /* EMPTY */
+  .bcart__empty-{{ section.id }} { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; }
+
+  /* FILLED: header across the grid, then items (8 columns) and summary (4 columns) */
   .bcart__header-{{ section.id }} {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    margin-bottom: 40px;
-    gap: 24px;
-    padding-bottom: 24px;
-    border-bottom: 1px solid var(--bc-hairline);
+    display: flex; align-items: baseline; justify-content: space-between; gap: 24px;
+    padding-bottom: 14px; margin-bottom: 0;
+    border-bottom: var(--dz-border) solid var(--dz-grey);
   }
-  .bcart__title-{{ section.id }} {
-    font-family: var(--bc-font-h);
-    font-size: var(--dz-fs-title, clamp(16px, 1.5vw, 20px));
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-    line-height: 1.1;
-    margin: 0;
+  #bcart-form-{{ section.id }} {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--dz-grid-gutter);
+    align-items: start;
   }
-  .bcart__count-{{ section.id }} {
-    font-family: var(--bc-font-mono);
-    font-size: 10px;
-    color: var(--bc-muted);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-
-  .bcart__items-{{ section.id }} {
-    display: flex;
-    flex-direction: column;
+  .bcart__items-{{ section.id }} { grid-column: 1 / span 8; display: flex; flex-direction: column; }
+  .bcart__summary-{{ section.id }} {
+    grid-column: 9 / span 4;
+    position: sticky;
+    top: calc(var(--dz-header-bottom, 78px) + 20px);
+    display: flex; flex-direction: column; gap: 16px;
+    padding-top: 20px;
   }
 
   .bcart__item-{{ section.id }} {
     display: grid;
-    grid-template-columns: 120px 1fr auto auto;
-    gap: 24px;
+    grid-template-columns: 96px minmax(0, 1fr) auto auto;
+    gap: 20px;
     align-items: start;
-    padding: 24px 0;
-    border-bottom: 1px solid var(--bc-hairline);
+    padding: 20px 0;
+    border-bottom: var(--dz-border) solid var(--dz-divider);
   }
-  .bcart__item-{{ section.id }}:last-child { border-bottom: none; }
-
   .bcart__item-img-{{ section.id }} {
-    width: 120px;
-    aspect-ratio: 1 / 1;
-    background: #eee;
-    overflow: hidden;
+    display: block; width: 96px; aspect-ratio: 4 / 5;
+    background: transparent; border-radius: var(--dz-r-ctl); overflow: hidden;
   }
-  .bcart__item-img-{{ section.id }} img {
-    width: 100%; height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-
-  .bcart__item-info-{{ section.id }} {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    min-width: 0;
-  }
+  .bcart__item-img-{{ section.id }} img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .bcart__item-info-{{ section.id }} { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
   .bcart__item-title-{{ section.id }} {
-    font-family: var(--bc-font-h);
-    font-size: 11px; font-weight: 700;
-    letter-spacing: 0.06em; text-transform: uppercase;
     margin: 0;
-  }
-  .bcart__item-title-{{ section.id }} a {
-    color: inherit;
-    text-decoration: none;
-  }
-  .bcart__item-title-{{ section.id }} a:hover { color: var(--bc-accent); }
-  .bcart__item-variant-{{ section.id }} {
-    font-family: var(--bc-font-mono);
-    font-size: 10px;
-    color: var(--bc-muted);
-    letter-spacing: 0.04em;
-  }
-  .bcart__item-remove-{{ section.id }} {
-    background: none;
-    border: none;
-    padding: 0;
-    margin-top: 8px;
-    font-family: var(--bc-font-h);
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.1em;
+    font-family: var(--dz-font-display);
+    font-size: var(--dz-fs-name);
+    font-weight: 400;
+    letter-spacing: var(--dz-ls-nav);
     text-transform: uppercase;
-    color: var(--bc-muted);
-    cursor: pointer;
-    text-align: left;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    align-self: start;
+    line-height: 1.35;
   }
-  .bcart__item-remove-{{ section.id }}:hover { color: var(--bc-accent); }
+  .bcart__item-title-{{ section.id }} a { color: inherit; text-decoration: none; }
+  .bcart__item-remove-{{ section.id }},
+  .bcart__continue-{{ section.id }} {
+    align-self: flex-start;
+    padding: 0; margin-top: 6px;
+    font-family: var(--dz-font-display);
+    font-size: var(--dz-fs-label);
+    font-weight: 400;
+    letter-spacing: var(--dz-tracking-label);
+    text-transform: uppercase;
+    color: var(--dz-grey);
+    background: none; border: 0; cursor: pointer;
+    text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 0.5px;
+  }
+  @media (hover: hover) {
+    .bcart__item-title-{{ section.id }} a:hover,
+    .bcart__item-remove-{{ section.id }}:hover,
+    .bcart__continue-{{ section.id }}:hover { color: var(--dz-hover); }
+  }
 
+  /* quantity: a small bar */
   .bcart__qty-{{ section.id }} {
-    display: inline-flex;
-    align-items: center;
-    border: 1px solid var(--bc-hairline);
+    display: inline-flex; align-items: center; height: var(--dz-bar-h);
+    background: var(--dz-bar);
+    -webkit-backdrop-filter: var(--dz-glass-blur); backdrop-filter: var(--dz-glass-blur);
+    border: var(--dz-border) solid var(--dz-grey);
+    border-radius: var(--dz-r-ctl);
   }
   .bcart__qty-{{ section.id }} button {
-    background: none; border: none;
-    width: 32px; height: 32px;
-    cursor: pointer;
-    color: var(--bc-fg);
-    font-family: var(--bc-font-mono);
-    font-size: 12px;
-    padding: 0;
+    width: 28px; height: 100%; padding: 0;
+    background: none; border: 0; cursor: pointer;
+    font-family: var(--dz-font-display); font-size: var(--dz-fs-ui); color: var(--dz-ink);
   }
-  .bcart__qty-{{ section.id }} button:hover { background: rgba(0,0,0,0.04); }
+  @media (hover: hover) { .bcart__qty-{{ section.id }} button:hover { color: var(--dz-hover); background: none !important; } }
   .bcart__qty-{{ section.id }} input {
-    width: 36px;
-    height: 32px;
-    border: none;
-    background: transparent;
+    width: 28px; height: 100%; padding: 0;
+    border: 0; background: transparent; outline: none; box-shadow: none;
     text-align: center;
-    font-family: var(--bc-font-mono);
-    font-size: 11px;
-    color: var(--bc-fg);
-    outline: none;
+    font-family: var(--dz-font-display); font-size: var(--dz-fs-ui); color: var(--dz-ink);
     -moz-appearance: textfield;
   }
   .bcart__qty-{{ section.id }} input::-webkit-outer-spin-button,
-  .bcart__qty-{{ section.id }} input::-webkit-inner-spin-button {
-    -webkit-appearance: none; margin: 0;
-  }
+  .bcart__qty-{{ section.id }} input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
-  .bcart__item-price-{{ section.id }} {
-    font-family: var(--bc-font-mono);
-    font-size: 11px;
-    letter-spacing: 0.04em;
-    text-align: right;
+  .bcart__item-price-{{ section.id }},
+  .bcart__row-{{ section.id }} .value {
+    font-family: var(--dz-font-display);
+    font-size: var(--dz-fs-ui);
+    letter-spacing: var(--dz-ls-nav);
     white-space: nowrap;
-    align-self: center;
+    text-align: right;
   }
+  .bcart__item-price-{{ section.id }} { line-height: var(--dz-bar-h); min-width: 70px; }
 
   /* SUMMARY */
-  .bcart__summary-{{ section.id }} {
-    margin-top: 48px;
-    padding-top: 24px;
-    border-top: 1px solid var(--bc-hairline);
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 24px;
-    width: 100%;
-    max-width: 380px;
-    margin-left: auto;   /* desktop: summary sits at the right; everything inside reads left to right */
-    text-align: left;
-  }
-  .bcart__totals-{{ section.id }} {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    width: 100%;
-  }
-  .bcart__row-{{ section.id }} {
-    display: flex;
-    justify-content: space-between;
-    gap: 24px;
-    font-family: var(--bc-font-h);
-    font-size: 10px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-  .bcart__row-{{ section.id }} .label { color: var(--bc-muted); font-weight: 500; }
-  .bcart__row-{{ section.id }} .value { font-family: var(--bc-font-mono); }
-  .bcart__row-{{ section.id }}.is-total .label,
-  .bcart__row-{{ section.id }}.is-total .value {
-    font-size: 11px;
-    color: var(--bc-fg);
-    font-weight: 700;
-  }
-
-  .bcart__note-{{ section.id }} {
-    width: 100%;
-    margin: 24px 0;
-  }
-  .bcart__note-{{ section.id }} label {
-    display: block;
-    font-family: var(--bc-font-h);
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--bc-muted);
-    margin-bottom: 8px;
-  }
+  .bcart__note-{{ section.id }} { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+  .bcart__note-{{ section.id }} label { margin: 0; }
   .bcart__note-{{ section.id }} textarea {
-    width: 100%;
-    background: transparent;
-    border: 1px solid var(--bc-hairline);
-    color: var(--bc-fg);
-    font-family: var(--bc-font-b);
-    font-size: 11px;
-    padding: 12px;
-    resize: vertical;
-    min-height: 80px;
-    outline: none;
+    width: 100%; min-height: 72px; padding: 10px 12px; resize: vertical;
+    font-family: var(--dz-font); font-size: var(--dz-fs-body); color: var(--dz-ink);
+    background: var(--dz-bar);
+    -webkit-backdrop-filter: var(--dz-glass-blur); backdrop-filter: var(--dz-glass-blur);
+    border: var(--dz-border) solid var(--dz-grey); border-radius: var(--dz-r-ctl);
+    outline: none; box-shadow: none;
   }
-  .bcart__note-{{ section.id }} textarea:focus { border-color: var(--bc-fg); }
+  .bcart__note-{{ section.id }} textarea:focus { border-color: var(--dz-ink); }
+  .bcart__note-{{ section.id }} textarea::placeholder { color: var(--dz-grey); }
+  .bcart__totals-{{ section.id }} { display: flex; flex-direction: column; gap: 6px; }
+  .bcart__row-{{ section.id }} { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+  .bcart__row-{{ section.id }}.is-total { padding-top: 12px; border-top: var(--dz-border) solid var(--dz-grey); }
+  .bcart__row-{{ section.id }}.is-total .label { color: var(--dz-ink); }
+  .bcart__row-{{ section.id }} .label[style] { font-size: var(--dz-fs-label) !important; text-transform: none !important; }
 
-  .bcart__checkout-{{ section.id }} {
-    display: flex; align-items: center; justify-content: space-between; gap: 24px;
-    width: 100%;
-    background: var(--dz-brand, #ef5000);
-    color: #fff;
-    border: none;
-    padding: 16px 20px;
-    font-family: var(--bc-font-h);
-    font-size: 11px; font-weight: 700;
-    letter-spacing: 0.1em; text-transform: uppercase;
-    text-align: left;
+  /* buttons: same as Add to cart (ink, orange on hover) */
+  .bcart__checkout-{{ section.id }},
+  .bcart__btn-{{ section.id }} {
+    display: inline-flex; align-items: center; justify-content: space-between; gap: 24px;
+    height: 40px; padding: 0 16px;
+    font-family: var(--dz-font-display);
+    font-size: var(--dz-fs-ui);
+    font-weight: 400;
+    letter-spacing: var(--dz-ls-nav);
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--dz-bg);
+    background: var(--dz-ink);
+    border: 0; border-radius: var(--dz-r-ctl);
     cursor: pointer;
     transition: background-color 0.2s ease, color 0.2s ease;
   }
-  .bcart__checkout__ico-{{ section.id }} { width: 16px; height: 16px; display: block; flex-shrink: 0; }
-  .bcart__checkout-{{ section.id }}:focus-visible { outline: 2px solid var(--bc-fg); outline-offset: 2px; }
+  .bcart__checkout-{{ section.id }} { width: 100%; }
+  .bcart__checkout__ico-{{ section.id }} { width: 14px; height: 14px; display: block; flex-shrink: 0; }
   @media (hover: hover) {
-    .bcart__checkout-{{ section.id }}:hover { background: var(--bc-fg); color: var(--bc-bg); }
+    .bcart__checkout-{{ section.id }}:hover,
+    .bcart__btn-{{ section.id }}:hover { background: var(--dz-brand, #ef5000); color: #fff; }
   }
-  .bcart__checkout-{{ section.id }}:active { background: var(--bc-fg); color: var(--bc-bg); }
-  .bcart__continue-{{ section.id }} {
-    display: inline-block;
-    align-self: flex-start;
-    margin-top: 0;
-    font-family: var(--bc-font-h);
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--bc-muted);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    text-align: left;
-  }
-  .bcart__continue-{{ section.id }}:hover { color: var(--bc-fg); }
+  .bcart__checkout-{{ section.id }}:active,
+  .bcart__btn-{{ section.id }}:active { background: var(--dz-brand, #ef5000); color: #fff; }
+  .bcart__checkout-{{ section.id }}:focus-visible { outline: 1px solid var(--dz-ink); outline-offset: 2px; }
+  .bcart__continue-{{ section.id }} { margin-top: 0; }
 
-  @media screen and (max-width: 900px) {
-    #bcart-{{ section.id }} { padding: 60px 16px 24px; }
-    .bcart__item-{{ section.id }} {
-      grid-template-columns: 80px 1fr;
-      gap: 16px;
-    }
+  @media screen and (max-width: 1099px) {
+    .bcart__items-{{ section.id }} { grid-column: 1 / span 7; }
+    .bcart__summary-{{ section.id }} { grid-column: 8 / span 5; }
+  }
+  @media screen and (max-width: 749px) {
+    #bcart-{{ section.id }} { padding-top: calc(var(--dz-header-bottom, 78px) + 36px); padding-bottom: 64px; }
+    #bcart-form-{{ section.id }} { display: block; }
+    .bcart__summary-{{ section.id }} { position: static; padding-top: 24px; }
+    .bcart__item-{{ section.id }} { grid-template-columns: 80px minmax(0, 1fr) auto; gap: 14px; }
     .bcart__item-img-{{ section.id }} { width: 80px; }
-    .bcart__qty-{{ section.id }} { grid-column: 2; justify-self: start; }
-    .bcart__item-price-{{ section.id }} { grid-column: 2; text-align: left; }
-    .bcart__summary-{{ section.id }} { max-width: none; margin-left: 0; }
+    .bcart__qty-{{ section.id }} { grid-column: 2; grid-row: 2; justify-self: start; }
+    .bcart__item-price-{{ section.id }} { grid-column: 3; grid-row: 1; line-height: 1.35; }
   }
-
-  /* SHAPE: soft corners (tokens in snippets/dauze-tokens.liquid) */
-  .bcart__btn-{{ section.id }},
-  .bcart__checkout-{{ section.id }},
-  .bcart__continue-{{ section.id }},
-  .bcart__qty-{{ section.id }},
-  .bcart__note-{{ section.id }} { border-radius: var(--dz-r-ctl, 8px); }
-  .bcart__item-img-{{ section.id }},
-  .bcart__item-img-{{ section.id }} img,
-  .bcart__empty-{{ section.id }} { border-radius: var(--dz-radius-md, 12px); overflow: hidden; }
 {% endstyle %}
 
+{%- liquid
+  comment
+    "Continue shopping" goes to the first collection in the main menu (Chapter 01), not Shopify's "all products" page.
+  endcomment
+  assign shop_url = routes.all_products_collection_url
+  for l in linklists['main-menu'].links
+    if l.type == 'collection_link'
+      assign shop_url = l.url
+      break
+    endif
+  endfor
+-%}
 <div id="bcart-{{ section.id }}">
 
   {%- if cart.item_count == 0 -%}
@@ -366,7 +246,7 @@
         <div class="bcart__empty-eyebrow-{{ section.id }}">{{ section.settings.empty_eyebrow }}</div>
       {%- endif -%}
       <h1 class="bcart__empty-title-{{ section.id }}">{{ section.settings.empty_title }}</h1>
-      <a class="bcart__btn-{{ section.id }}" href="{{ section.settings.empty_button_link | default: routes.all_products_collection_url }}">
+      <a class="bcart__btn-{{ section.id }}" href="{{ section.settings.empty_button_link | default: shop_url }}">
         {{ section.settings.empty_button_label }}
       </a>
     </div>
@@ -458,7 +338,7 @@
             <span>{{ section.settings.checkout_label }}</span>
             <span class="bcart__checkout__ico-{{ section.id }}">{% render 'dauze-icon', name: 'arrow-right' %}</span>
           </button>
-          <a class="bcart__continue-{{ section.id }}" href="{{ routes.all_products_collection_url }}">{{ section.settings.continue_label }}</a>
+          <a class="bcart__continue-{{ section.id }}" href="{{ shop_url }}">{{ section.settings.continue_label }}</a>
         </div>
       </form>
 

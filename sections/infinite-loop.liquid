@@ -213,7 +213,7 @@
             {%- when 'hero' -%}
               {%- liquid
                 assign bg_mode = 'solid'
-                if block.settings.bg_video != blank
+                if block.settings.bg_video != blank or block.settings.bg_video_file != blank
                   assign bg_mode = 'video'
                 elsif block.settings.bg_video_url != blank
                   assign bg_mode = 'iframe'
@@ -230,7 +230,11 @@
 
                 {%- if bg_mode == 'video' -%}
                   <div class="il-bg-media-{{ section.id }}">
-                    {{ block.settings.bg_video | video_tag: image_size: '1600x', autoplay: false, loop: true, muted: true, controls: false, preload: 'metadata' }}
+                    {%- if block.settings.bg_video != blank -%}
+                      {{ block.settings.bg_video | video_tag: image_size: '1600x', autoplay: false, loop: true, muted: true, controls: false, preload: 'metadata' }}
+                    {%- else -%}
+                      <video playsinline="playsinline" loop="loop" muted="muted" preload="metadata"{% if block.settings.bg_video_poster != blank %} poster="{{ block.settings.bg_video_poster }}"{% endif %}><source src="{{ block.settings.bg_video_file }}" type="video/mp4"></video>
+                    {%- endif -%}
                   </div>
                 {%- elsif bg_mode == 'iframe' -%}
                   <div class="il-bg-media-{{ section.id }}">
@@ -582,6 +586,18 @@
           "id": "bg_video",
           "label": "Background video (uploaded)",
           "info": "Native upload. Overrides image if set."
+        },
+        {
+          "type": "text",
+          "id": "bg_video_file",
+          "label": "Background video file link (.mp4)",
+          "info": "Used if no uploaded video is set. Paste the link of an .mp4 file, e.g. from Content > Files."
+        },
+        {
+          "type": "text",
+          "id": "bg_video_poster",
+          "label": "Video still image link",
+          "info": "Shown while the .mp4 video loads."
         },
         {
           "type": "video_url",

@@ -88,13 +88,15 @@
   /* Wide display face: navigation, buttons, labels, titles, prices and the header/footer bars.
      Running text (descriptions, policies) stays in the body font so it reads easily. */
   html body :is(h1,h2,h3,h4,h5,h6,button,label,summary,th,nav,nav *,.dzh,.dzh *,.dzf,.dzf *,.dz-bar,.dz-bar *,
-    [class*='title'],[class*='label'],[class*='price'],[class*='btn'],[class*='button'],[class*='counter'],[class*='size-pill']) {
+    [class*='title'],[class*='label'],[class*='price'],[class*='btn'],[class*='button'],[class*='counter'],[class*='size-pill'],
+    [class*='bcart__count'],[class*='bcart__row'] *,[class*='bcart__qty'] *,[class*='bcart__continue'],[class*='bcart__item-variant'],
+    .dzs__count,.dzs__meta,.dzs__meta *,.dzs__form input,.dzs__pages,.dzs__pages *,.dzs__empty,.dz-doc__eyebrow,.dz-doc__meta,.dz-field > span) {
     font-family: var(--dz-font-display) !important;
   }
   html body { -webkit-font-smoothing: antialiased; }
 
   /* Text and utility pages start below the top-left header (product, collection, cart and home have their own spacing). */
-  {%- assign dz_pt = 'search,404,blog,article,list-collections,captcha' | split: ',' -%}
+  {%- assign dz_pt = 'blog,article,list-collections,captcha' | split: ',' -%}
   {%- if template.suffix != 'gallery' and dz_pt contains request.page_type or request.page_type contains 'customers' -%}
   .content-for-layout { padding-top: calc(var(--dz-inset) + 30px + var(--dz-bar-h) + 40px); }
   {%- endif -%}
@@ -296,6 +298,15 @@
     letter-spacing: var(--dz-tracking-label); text-transform: uppercase; line-height: 1.5;
   }
   .shopify-policy__body a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+  /* Shopify's policy texts mark subheadings as a bold line followed by a line break:
+     give those the same small-capitals heading as the rest of the site. */
+  .shopify-policy__body p > strong:first-child:has(+ br) {
+    display: block; margin: 2.4em 0 0.6em;
+    font-family: var(--dz-font-display); font-size: var(--dz-fs-label); font-weight: 400;
+    letter-spacing: var(--dz-tracking-label); text-transform: uppercase; line-height: 1.5;
+  }
+  .shopify-policy__body p > strong:first-child:has(+ br) + br { display: none; }
+  .shopify-policy__body > .rte > br, .shopify-policy__body p:empty { display: none; }
   {%- endif %}
 
   /* ------------------------------------------------------------------
@@ -304,7 +315,7 @@
      page colour behind everything, soft corners.
      ------------------------------------------------------------------ */
   {%- case request.page_type -%}
-  {%- when 'search', '404', 'blog', 'article', 'list-collections', 'password' %}
+  {%- when 'blog', 'article', 'list-collections', 'password' %}
   main h1, main h2, main h3, main .h1, main .h2, main .h3,
   .password-content h1 {
     font-size: var(--dz-fs-title);
@@ -435,8 +446,7 @@
   }
   html[data-dz-theme='dark'] [class*='bcoll__card-img-'] { margin: 8% 8% 0 !important; border-radius: var(--dz-r-ctl); }
   html[data-dz-theme='dark'] [class*='bcoll__card-img-'] img { mix-blend-mode: normal !important; }
-  /* Store-name / logo image in the header: logos are drawn in black, so invert it */
-  html[data-dz-theme='dark'] .dzh__logo img { filter: invert(1); }
+  /* Header logo: the DAUZE logo is orange, which reads on both backgrounds, so it is left as is. */
   /* Leftover hard-coded light colours inside DAUZE sections */
   html[data-dz-theme='dark'] [class*='bcart__qty-'] button:hover { background: rgb(255 255 255 / 0.06) !important; }
   html[data-dz-theme='dark'] .dz-look { --dz-look-ink: #ececec; --dz-look-bg: #0e0e0e; }

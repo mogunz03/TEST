@@ -34,61 +34,45 @@
     "infinite_loop_zickMw": {
       "type": "infinite-loop",
       "blocks": {
-        "hero_36F4zx": {
+        "hero_kintendi": {
           "type": "hero",
           "settings": {
             "slide_bg": "#f4f4f4",
-            "slide_fg": "#000000",
-            "bg_image": "shopify://shop_images/general-clothes-minimal-5.jpg",
-            "bg_video_url": "",
             "overlay_opacity": 0,
             "text_align": "center",
-            "eyebrow": "SECTION ONE",
-            "heading": "A",
             "italic_heading": false,
             "paragraph": "",
+            "bg_video_url": "",
+            "slide_fg": "#ef5000",
+            "bg_video_file": "https://www.dauze.shop/cdn/shop/videos/c/vp/e1e0425dfdd64823b7aab0c7f3078491/e1e0425dfdd64823b7aab0c7f3078491.HD-1080p-7.2Mbps-104394146.mp4",
+            "bg_video_poster": "https://www.dauze.shop/cdn/shop/files/preview_images/e1e0425dfdd64823b7aab0c7f3078491.thumbnail.0000000000_1600x.jpg",
+            "eyebrow": "soon",
+            "heading": "KINTENDI KULT",
             "button_label": "",
             "button_link": ""
           }
         },
-        "hero_mE7CPt": {
+        "hero_chapter01": {
           "type": "hero",
           "settings": {
             "slide_bg": "#f4f4f4",
-            "slide_fg": "#000000",
+            "overlay_opacity": 0,
+            "text_align": "center",
+            "italic_heading": false,
+            "paragraph": "",
+            "bg_video_url": "",
+            "slide_fg": "#ffffff",
             "bg_image": "shopify://shop_images/jimeng-2026-01-26-7906.png",
-            "bg_video_url": "",
-            "overlay_opacity": 0,
-            "text_align": "center",
-            "eyebrow": "SECTION TWO",
-            "heading": "B",
-            "italic_heading": false,
-            "paragraph": "",
-            "button_label": "",
-            "button_link": ""
-          }
-        },
-        "hero_N7GpYc": {
-          "type": "hero",
-          "settings": {
-            "slide_bg": "#f4f4f4",
-            "slide_fg": "#000000",
-            "bg_video_url": "https://www.youtube.com/watch?v=tsvEkwinDKQ",
-            "overlay_opacity": 0,
-            "text_align": "center",
-            "eyebrow": "SECTION THREE",
-            "heading": "C",
-            "italic_heading": false,
-            "paragraph": "",
-            "button_label": "",
-            "button_link": ""
+            "eyebrow": "",
+            "heading": "CHAPTER 01",
+            "button_label": "see",
+            "button_link": "shopify://collections/chapter-01"
           }
         }
       },
       "block_order": [
-        "hero_36F4zx",
-        "hero_mE7CPt",
-        "hero_N7GpYc"
+        "hero_kintendi",
+        "hero_chapter01"
       ],
       "name": "Infinite loop",
       "settings": {
