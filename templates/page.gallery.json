@@ -3,88 +3,655 @@
     "main": {
       "type": "gallery-editorial",
       "blocks": {
-        "tile_1": {
+        "g_01": {
           "type": "image",
           "settings": {
             "span": "7",
             "start": "1",
-            "ratio": "4 / 5"
+            "image": "shopify://shop_images/DAUZE-PRODUCT-88.jpg",
+            "ratio": "auto"
           }
         },
-        "tile_2": {
-          "type": "text",
+        "g_02": {
+          "type": "image",
           "settings": {
-            "span": "3",
+            "span": "4",
             "start": "9",
             "offset": "l",
-            "size": "statement"
+            "image": "shopify://shop_images/DAUZE-PRODUCT-101.jpg",
+            "ratio": "auto"
           }
         },
-        "tile_3": {
+        "g_03": {
           "type": "image",
           "settings": {
             "span": "4",
             "start": "2",
             "offset": "m",
-            "ratio": "3 / 4"
+            "image": "shopify://shop_images/DAUZE-PRODUCT-109.jpg",
+            "ratio": "auto"
           }
         },
-        "tile_4": {
-          "type": "embed",
+        "g_04": {
+          "type": "image",
           "settings": {
             "span": "6",
             "start": "7",
             "offset": "s",
-            "ratio": "16 / 9"
+            "image": "shopify://shop_images/DAUZE-PRODUCT-118.jpg",
+            "ratio": "auto"
           }
         },
-        "tile_5": {
+        "g_05": {
           "type": "image",
           "settings": {
             "span": "3",
-            "ratio": "2 / 3"
+            "start": "1",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-123.jpg",
+            "ratio": "auto"
           }
         },
-        "tile_6": {
+        "g_06": {
           "type": "image",
           "settings": {
             "span": "3",
+            "start": "5",
             "offset": "m",
-            "ratio": "2 / 3"
+            "image": "shopify://shop_images/DAUZE-PRODUCT-145.jpg",
+            "ratio": "auto"
           }
         },
-        "tile_7": {
-          "type": "video",
-          "settings": {
-            "span": "5",
-            "offset": "s",
-            "ratio": "4 / 5"
-          }
-        },
-        "tile_8": {
-          "type": "link",
+        "g_07": {
+          "type": "image",
           "settings": {
             "span": "4",
-            "align": "end"
+            "start": "9",
+            "offset": "s",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-156.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_08": {
+          "type": "image",
+          "settings": {
+            "span": "8",
+            "start": "3",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-157.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_09": {
+          "type": "image",
+          "settings": {
+            "span": "7",
+            "start": "1",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-168.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_10": {
+          "type": "image",
+          "settings": {
+            "span": "4",
+            "start": "9",
+            "offset": "l",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-176.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_11": {
+          "type": "image",
+          "settings": {
+            "span": "4",
+            "start": "2",
+            "offset": "m",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-182.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_12": {
+          "type": "image",
+          "settings": {
+            "span": "6",
+            "start": "7",
+            "offset": "s",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-236.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_13": {
+          "type": "image",
+          "settings": {
+            "span": "3",
+            "start": "1",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-244.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_14": {
+          "type": "image",
+          "settings": {
+            "span": "3",
+            "start": "5",
+            "offset": "m",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-255.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_15": {
+          "type": "image",
+          "settings": {
+            "span": "4",
+            "start": "9",
+            "offset": "s",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-266.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_16": {
+          "type": "image",
+          "settings": {
+            "span": "8",
+            "start": "3",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-287.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_17": {
+          "type": "image",
+          "settings": {
+            "span": "7",
+            "start": "1",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-295.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_18": {
+          "type": "image",
+          "settings": {
+            "span": "4",
+            "start": "9",
+            "offset": "l",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-322.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_19": {
+          "type": "image",
+          "settings": {
+            "span": "4",
+            "start": "2",
+            "offset": "m",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-391.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_20": {
+          "type": "image",
+          "settings": {
+            "span": "6",
+            "start": "7",
+            "offset": "s",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-409.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_21": {
+          "type": "image",
+          "settings": {
+            "span": "3",
+            "start": "1",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-447.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_22": {
+          "type": "image",
+          "settings": {
+            "span": "3",
+            "start": "5",
+            "offset": "m",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-454.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_23": {
+          "type": "image",
+          "settings": {
+            "span": "4",
+            "start": "9",
+            "offset": "s",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-456.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_24": {
+          "type": "image",
+          "settings": {
+            "span": "8",
+            "start": "3",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-468.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_25": {
+          "type": "image",
+          "settings": {
+            "span": "7",
+            "start": "1",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-495.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_26": {
+          "type": "image",
+          "settings": {
+            "span": "4",
+            "start": "9",
+            "offset": "l",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-532.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_27": {
+          "type": "image",
+          "settings": {
+            "span": "4",
+            "start": "2",
+            "offset": "m",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-665.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_28": {
+          "type": "image",
+          "settings": {
+            "span": "6",
+            "start": "7",
+            "offset": "s",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-665-1.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_29": {
+          "type": "image",
+          "settings": {
+            "span": "3",
+            "start": "1",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-668.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_30": {
+          "type": "image",
+          "settings": {
+            "span": "3",
+            "start": "5",
+            "offset": "m",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-693.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_31": {
+          "type": "image",
+          "settings": {
+            "span": "4",
+            "start": "9",
+            "offset": "s",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-696.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_32": {
+          "type": "image",
+          "settings": {
+            "span": "8",
+            "start": "3",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-699.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_33": {
+          "type": "image",
+          "settings": {
+            "span": "7",
+            "start": "1",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-762.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_34": {
+          "type": "image",
+          "settings": {
+            "span": "4",
+            "start": "9",
+            "offset": "l",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-767.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_35": {
+          "type": "image",
+          "settings": {
+            "span": "4",
+            "start": "2",
+            "offset": "m",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-779.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_36": {
+          "type": "image",
+          "settings": {
+            "span": "6",
+            "start": "7",
+            "offset": "s",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-798.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_37": {
+          "type": "image",
+          "settings": {
+            "span": "3",
+            "start": "1",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-841.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_38": {
+          "type": "image",
+          "settings": {
+            "span": "3",
+            "start": "5",
+            "offset": "m",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-864.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_39": {
+          "type": "image",
+          "settings": {
+            "span": "4",
+            "start": "9",
+            "offset": "s",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-916.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_40": {
+          "type": "image",
+          "settings": {
+            "span": "8",
+            "start": "3",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-926.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_41": {
+          "type": "image",
+          "settings": {
+            "span": "7",
+            "start": "1",
+            "image": "shopify://shop_images/DAUZE-PRODUCT-952.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_42": {
+          "type": "image",
+          "settings": {
+            "span": "4",
+            "start": "9",
+            "offset": "l",
+            "image": "shopify://shop_images/24B939FF-E9FC-4E87-B249-9C24ECE73472.jpg",
+            "ratio": "auto"
+          }
+        },
+        "g_43": {
+          "type": "image",
+          "settings": {
+            "span": "4",
+            "start": "2",
+            "offset": "m",
+            "image": "shopify://shop_images/IMG_0858.jpg",
+            "ratio": "auto"
           }
         }
       },
       "block_order": [
-        "tile_1",
-        "tile_2",
-        "tile_3",
-        "tile_4",
-        "tile_5",
-        "tile_6",
-        "tile_7",
-        "tile_8"
+        "g_01",
+        "g_02",
+        "g_03",
+        "g_04",
+        "g_05",
+        "g_06",
+        "g_07",
+        "g_08",
+        "g_09",
+        "g_10",
+        "g_11",
+        "g_12",
+        "g_13",
+        "g_14",
+        "g_15",
+        "g_16",
+        "g_17",
+        "g_18",
+        "g_19",
+        "g_20",
+        "g_21",
+        "g_22",
+        "g_23",
+        "g_24",
+        "g_25",
+        "g_26",
+        "g_27",
+        "g_28",
+        "g_29",
+        "g_30",
+        "g_31",
+        "g_32",
+        "g_33",
+        "g_34",
+        "g_35",
+        "g_36",
+        "g_37",
+        "g_38",
+        "g_39",
+        "g_40",
+        "g_41",
+        "g_42",
+        "g_43"
       ],
       "settings": {
-        "heading": "GALLERY"
+        "heading": "GALLERY",
+        "show_placeholders": false
+      }
+    },
+    "insta": {
+      "type": "gallery-editorial",
+      "blocks": {
+        "i_01": {
+          "type": "image",
+          "settings": {
+            "span": "7",
+            "start": "1",
+            "image": "shopify://shop_images/DAUZE1126-2.jpg",
+            "ratio": "auto"
+          }
+        },
+        "i_02": {
+          "type": "image",
+          "settings": {
+            "span": "4",
+            "start": "9",
+            "offset": "l",
+            "image": "shopify://shop_images/DAUZE1126-4.jpg",
+            "ratio": "auto"
+          }
+        },
+        "i_03": {
+          "type": "image",
+          "settings": {
+            "span": "4",
+            "start": "2",
+            "offset": "m",
+            "image": "shopify://shop_images/DAUZE1159-2.jpg",
+            "ratio": "auto"
+          }
+        },
+        "i_04": {
+          "type": "image",
+          "settings": {
+            "span": "6",
+            "start": "7",
+            "offset": "s",
+            "image": "shopify://shop_images/DAUZE1260-4.jpg",
+            "ratio": "auto"
+          }
+        },
+        "i_05": {
+          "type": "image",
+          "settings": {
+            "span": "3",
+            "start": "1",
+            "image": "shopify://shop_images/DAUZE1340.jpg",
+            "ratio": "auto"
+          }
+        },
+        "i_06": {
+          "type": "image",
+          "settings": {
+            "span": "3",
+            "start": "5",
+            "offset": "m",
+            "image": "shopify://shop_images/DAUZE1340-7.jpg",
+            "ratio": "auto"
+          }
+        },
+        "i_07": {
+          "type": "image",
+          "settings": {
+            "span": "4",
+            "start": "9",
+            "offset": "s",
+            "image": "shopify://shop_images/DAUZE1546.jpg",
+            "ratio": "auto"
+          }
+        },
+        "i_08": {
+          "type": "image",
+          "settings": {
+            "span": "8",
+            "start": "3",
+            "image": "shopify://shop_images/DAUZE1546-1.jpg",
+            "ratio": "auto"
+          }
+        },
+        "i_09": {
+          "type": "image",
+          "settings": {
+            "span": "7",
+            "start": "1",
+            "image": "shopify://shop_images/DAUZE1595.jpg",
+            "ratio": "auto"
+          }
+        },
+        "i_10": {
+          "type": "image",
+          "settings": {
+            "span": "4",
+            "start": "9",
+            "offset": "l",
+            "image": "shopify://shop_images/DAUZE1595-2.jpg",
+            "ratio": "auto"
+          }
+        },
+        "i_11": {
+          "type": "image",
+          "settings": {
+            "span": "4",
+            "start": "2",
+            "offset": "m",
+            "image": "shopify://shop_images/DAUZE1595-3.jpg",
+            "ratio": "auto"
+          }
+        },
+        "i_12": {
+          "type": "image",
+          "settings": {
+            "span": "6",
+            "start": "7",
+            "offset": "s",
+            "image": "shopify://shop_images/DAUZE2775.jpg",
+            "ratio": "auto"
+          }
+        },
+        "i_13": {
+          "type": "image",
+          "settings": {
+            "span": "3",
+            "start": "1",
+            "image": "shopify://shop_images/DAUZE2775--9.jpg",
+            "ratio": "auto"
+          }
+        },
+        "i_14": {
+          "type": "image",
+          "settings": {
+            "span": "3",
+            "start": "5",
+            "offset": "m",
+            "image": "shopify://shop_images/DAUZE2775-1.jpg",
+            "ratio": "auto"
+          }
+        },
+        "i_15": {
+          "type": "image",
+          "settings": {
+            "span": "4",
+            "start": "9",
+            "offset": "s",
+            "image": "shopify://shop_images/DAUZE2775-3-1.jpg",
+            "ratio": "auto"
+          }
+        },
+        "i_16": {
+          "type": "image",
+          "settings": {
+            "span": "8",
+            "start": "3",
+            "image": "shopify://shop_images/Untitled-1.jpg",
+            "ratio": "auto"
+          }
+        }
+      },
+      "block_order": [
+        "i_01",
+        "i_02",
+        "i_03",
+        "i_04",
+        "i_05",
+        "i_06",
+        "i_07",
+        "i_08",
+        "i_09",
+        "i_10",
+        "i_11",
+        "i_12",
+        "i_13",
+        "i_14",
+        "i_15",
+        "i_16"
+      ],
+      "settings": {
+        "heading": "INSTAGRAM",
+        "show_placeholders": false
       }
     }
   },
   "order": [
-    "main"
+    "main",
+    "insta"
   ]
 }
