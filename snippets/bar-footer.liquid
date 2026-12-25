@@ -60,11 +60,16 @@
   }
   .dzf__bars {
     display: flex;
+    flex-wrap: wrap;             /* laptops: when both bars don't fit on one line, the newsletter goes under, still on the right */
     align-items: flex-end;
     justify-content: space-between;
-    gap: var(--dz-grid-gutter);
+    gap: 8px var(--dz-grid-gutter);
     padding: var(--dz-inset) var(--dz-inset) var(--dz-inset);
   }
+  .dzf__bar--left { max-width: 100%; min-width: 0; overflow-x: auto; scrollbar-width: none; }   /* never wider than the screen */
+  .dzf__bar--left::-webkit-scrollbar { display: none; }
+  .dzf__bar--left > * { flex: none; white-space: nowrap; }
+  .dzf__bar--right { margin-left: auto; flex: none; }
   .dzf__bar {
     display: flex;
     align-items: center;
@@ -122,7 +127,8 @@
   .dzf--fixed .dzf__bar { pointer-events: auto; }
 
   @media (max-width: 749px) {
-    .dzf__bars { flex-direction: column; align-items: stretch; gap: 0; }
+    .dzf__bars { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0; }
+    .dzf__bar--right { margin-left: 0; }
     .dzf__bar { min-height: 40px; }
     .dzf__bar--left {
       overflow-x: auto;
