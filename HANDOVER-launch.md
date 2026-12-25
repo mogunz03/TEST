@@ -5,6 +5,15 @@ For the Claude Chrome extension, in the Shopify admin of **dauze-the-brand**
 if a check fails, stop and report exactly what you see. Do NOT carry on past a failed check,
 and do NOT report a step as done unless its check passed.
 
+**Theme IDs (use these exact links, never type or guess a theme URL):**
+- dauze-theme-v31 = ID `201523659085`
+  - editor: https://admin.shopify.com/store/dauze-the-brand/themes/201523659085/editor
+- dauze-theme-v28 (current live) = ID `201286222157`
+- theme list: https://admin.shopify.com/store/dauze-the-brand/themes
+
+If any page says "The specified theme does not exist", you used a wrong link: go back to the
+theme list link above and use the buttons there.
+
 Do NOT touch: product names, prices, descriptions, The Lab collection, pages, or any theme
 other than the ones named here. Do NOT upload, delete or duplicate any theme.
 
@@ -12,9 +21,10 @@ other than the ones named here. Do NOT upload, delete or duplicate any theme.
 
 ## PART A: Publish v31
 
-1. Online Store → **Themes**.
-2. In the theme library, find **dauze-theme-v31**. (The current live theme is dauze-theme-v28.)
-3. On v31: **⋯ → Publish** → confirm Publish.
+1. Open https://admin.shopify.com/store/dauze-the-brand/themes
+2. Scroll to the **Theme library** list and find the row named **dauze-theme-v31**.
+   (The "Current theme" card at the top is dauze-theme-v28.)
+3. On the v31 row: **⋯ → Publish** → confirm Publish. Do not open the editor for this step.
 
 CHECK: the top "Current theme" card now says **dauze-theme-v31**. Open https://www.dauze.shop/pages/about-us:
 there is NO large centred paragraph above the footer bars ("DAUZE comes from dose…"), and the title
@@ -85,7 +95,7 @@ Content → **Files → Upload files**. The files are on the Mac in `~/Desktop/D
 - If you **cannot** open local files from the browser: do NOT improvise. Go to C2.
 
 ### C2. Only if C1 was impossible: hide the empty Instagram block
-1. Online Store → Themes → **dauze-theme-v31** (now live) → **Customize**.
+1. Open https://admin.shopify.com/store/dauze-the-brand/themes/201523659085/editor
 2. Top page selector → Pages → **gallery**.
 3. In the left sidebar, find the section headed **INSTAGRAM** → click the **eye icon** to hide it.
 4. **Save**.
