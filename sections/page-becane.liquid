@@ -34,7 +34,6 @@
     background: var(--pb-bg);
     color: var(--pb-fg);
     font-family: var(--pb-font-b);
-    padding: 80px 0 120px;
     box-sizing: border-box;
   }
 
@@ -233,7 +232,6 @@
 
   /* MOBILE */
   @media screen and (max-width: 900px) {
-    #pb-{{ section.id }} { padding: 60px 0 80px; }
     .pb-hero__caption-{{ section.id }} { padding: 60px 20px; }
     .pb-columns-{{ section.id }} {
       grid-template-columns: 1fr;
@@ -264,34 +262,37 @@
   }
   .dz-frame .pb-hero__caption-{{ section.id }} { min-height: min(46dvh, 400px); padding: 28px; }
 
+  /* Inside the text column (snippets/dauze-tokens.liquid .dz-doc) every block shares the
+     column's left edge and width; only full-width heroes, images and videos break out. */
+  #pb-{{ section.id }} .dz-doc .pb-paragraph-{{ section.id }},
+  #pb-{{ section.id }} .dz-doc .pb-heading-{{ section.id }},
+  #pb-{{ section.id }} .dz-doc .pb-image-{{ section.id }}:not(.is-full),
+  #pb-{{ section.id }} .dz-doc .pb-video-{{ section.id }}:not(.is-full),
+  #pb-{{ section.id }} .dz-doc .pb-columns-{{ section.id }},
+  #pb-{{ section.id }} .dz-doc .pb-quote-{{ section.id }},
+  #pb-{{ section.id }} .dz-doc .pb-form-{{ section.id }} { max-width: none; padding-inline: 0; margin-inline: 0; }
+  #pb-{{ section.id }} .dz-doc .pb-heading-{{ section.id }},
+  #pb-{{ section.id }} .dz-doc .pb-quote-{{ section.id }} { text-align: left; }
+  #pb-{{ section.id }} .dz-doc .pb-paragraph-{{ section.id }} { font-size: var(--dz-fs-body); line-height: 1.8; }
+  #pb-{{ section.id }} .dz-doc .pb-heading-{{ section.id }} { font-family: var(--dz-font-display); font-size: var(--dz-fs-label); font-weight: 400; letter-spacing: var(--dz-tracking-label); margin-block: 2.4em 0.9em; }
+  #pb-{{ section.id }} .dz-doc .pb-hero-{{ section.id }},
+  #pb-{{ section.id }} .dz-doc .is-full { width: 100vw; margin-left: calc(50% - 50vw); }
+  #pb-{{ section.id }} .dz-doc__body > * + .pb-form-{{ section.id }} { margin-top: 48px; }
+
   /* CONTACT FORM block */
   .pb-form-{{ section.id }} { max-width: 720px; margin: 0 auto 32px; }
+  .pb-form-{{ section.id }} .dz-btn { justify-self: start; }
   .pb-form-{{ section.id }} form { display: grid; gap: 16px; }
   .pb-form__grid-{{ section.id }} { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .pb-form__field-{{ section.id }} {
     display: flex; flex-direction: column; gap: 6px;
     font-size: var(--dz-fs-label, 11px); letter-spacing: var(--dz-tracking-label, 0.06em); text-transform: uppercase;
   }
-  /* beats base.css input:not([type=checkbox],[type=radio]) so the field keeps this look */
-  .pb-form-{{ section.id }} .pb-form__field-{{ section.id }} input,
-  .pb-form-{{ section.id }} .pb-form__field-{{ section.id }} textarea {
-    width: 100%; padding: 12px 14px;
-    font: inherit; font-size: var(--dz-fs-body, 14px); letter-spacing: 0; text-transform: none;
-    color: #000; background: #fff;
-    border: 1px solid rgb(0 0 0 / 0.2); border-radius: var(--dz-radius-sm, 8px);
-    outline: none; resize: vertical;
-  }
-  .pb-form-{{ section.id }} .pb-form__field-{{ section.id }} input:focus,
-  .pb-form-{{ section.id }} .pb-form__field-{{ section.id }} textarea:focus { border-color: #000; }
-  @media (pointer: coarse) {
-    .pb-form-{{ section.id }} .pb-form__field-{{ section.id }} input,
-    .pb-form-{{ section.id }} .pb-form__field-{{ section.id }} textarea { font-size: 13px; } /* stops iOS zooming on focus */
-  }
   .pb-form__msg-{{ section.id }} {
-    margin: 0; padding: 12px 14px; font-size: var(--dz-fs-small, 12px);
-    border-radius: var(--dz-radius-sm, 8px); background: rgb(0 0 0 / 0.05);
+    margin: 0; padding: 10px 12px; font-size: var(--dz-fs-body);
+    border: var(--dz-border) solid var(--dz-grey); border-radius: var(--dz-r-ctl); background: var(--dz-bar);
   }
-  .pb-form__msg-{{ section.id }}.is-error { background: rgb(200 30 30 / 0.08); }
+  .pb-form__msg-{{ section.id }}.is-error { border-color: var(--dz-brand); }
   .pb-form-{{ section.id }} .pb-btn-{{ section.id }} { justify-self: start; margin-top: 0; }
   @media (max-width: 600px) { .pb-form__grid-{{ section.id }} { grid-template-columns: 1fr; } }
 
@@ -314,19 +315,20 @@
 -%}
 
 <div id="pb-{{ section.id }}">
+<div class="dz-doc">
 
   {%- if section.settings.eyebrow != blank or section.settings.title != blank or section.settings.show_page_title -%}
-    <header class="dz-head">
+    <header class="dz-doc__head">
       {%- if section.settings.eyebrow != blank -%}
-        <p class="dz-head__eyebrow">{{ section.settings.eyebrow }}</p>
+        <p class="dz-doc__eyebrow">{{ section.settings.eyebrow }}</p>
       {%- endif -%}
       {%- if section.settings.title != blank or section.settings.show_page_title -%}
-        <h1 class="dz-head__title">{{ section.settings.title | default: page.title }}</h1>
+        <h1 class="dz-doc__title">{{ section.settings.title | default: page.title }}</h1>
       {%- endif -%}
     </header>
   {%- endif -%}
 
-  <div class="dz-body">
+  <div class="dz-doc__body">
   {%- for block in section.blocks -%}
     {%- case block.type -%}
 
@@ -451,26 +453,26 @@
               <p class="pb-form__msg-{{ section.id }} is-error" role="alert">{{ form.errors | default_errors }}</p>
             {%- endif -%}
             <div class="pb-form__grid-{{ section.id }}">
-              <label class="pb-form__field-{{ section.id }}">
+              <label class="pb-form__field-{{ section.id }} dz-field">
                 <span>{{ 'blocks.contact_form.name' | t }}</span>
                 <input type="text" name="contact[name]" autocomplete="name" value="{{ form.name }}" required>
               </label>
-              <label class="pb-form__field-{{ section.id }}">
+              <label class="pb-form__field-{{ section.id }} dz-field">
                 <span>{{ 'blocks.contact_form.email' | t }}</span>
                 <input type="email" name="contact[email]" autocomplete="email" value="{{ form.email }}" required>
               </label>
             </div>
             {%- if block.settings.show_phone -%}
-              <label class="pb-form__field-{{ section.id }}">
+              <label class="pb-form__field-{{ section.id }} dz-field">
                 <span>{{ 'blocks.contact_form.phone' | t }}</span>
                 <input type="tel" name="contact[phone]" autocomplete="tel" value="{{ form.phone }}">
               </label>
             {%- endif -%}
-            <label class="pb-form__field-{{ section.id }}">
+            <label class="pb-form__field-{{ section.id }} dz-field">
               <span>{{ 'blocks.contact_form.comment' | t }}</span>
               <textarea name="contact[body]" rows="6" required>{{ form.body }}</textarea>
             </label>
-            <button type="submit" class="pb-btn-{{ section.id }}">{{ block.settings.button_label | default: 'Send' }}</button>
+            <button type="submit" class="dz-btn">{{ block.settings.button_label | default: 'Send' }}</button>
           {%- endform -%}
         </div>
 
@@ -491,6 +493,7 @@
   {%- endif -%}
   </div>
 
+</div>
 </div>
 
 {% schema %}

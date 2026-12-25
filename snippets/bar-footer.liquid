@@ -1,29 +1,17 @@
 {%- comment -%}
   DAUZE footer (structure rebuild, step 3). Replaces the fixed glass footer.
-  Sits at the end of the page (never covers content):
-    1. Manifesto, centred, 4 columns wide.
-    2. Bars: left = footer menu + ©, right = newsletter + social links.
-  The manifesto text comes from a Shopify page with the handle "manifesto"
-  (Online Store > Pages; keep it out of menus). Without that page, the default below is shown.
+  Sits at the end of the page (never covers content). Two bars:
+  left = footer menu + dark-mode switch + ©, right = newsletter + social links.
   Usage: {% render 'bar-footer' %} at the end of <body> in layout/theme.liquid.
 {%- endcomment -%}
 {%- liquid
   assign footer_menu_handle = 'footer'
-  assign default_manifesto = 'DAUZE comes from dose: the right amount, and nothing more. A counter-dose to overconsumption, we make few pieces, cut to be worn often and kept for years. Minimal in number, maximal in intent.'
-
-  assign manifesto_page = pages['manifesto']
-  assign manifesto = manifesto_page.content | strip_html | strip
-  if manifesto == blank
-    assign manifesto = default_manifesto
-  endif
-
   assign url_instagram = settings.social_instagram_link
   assign url_youtube = settings.social_youtube_link
   assign url_tiktok = settings.social_tiktok_link
 -%}
 
 <footer class="dzf{% if template.name == 'index' %} dzf--fixed{% endif %}" role="contentinfo">
-  <p class="dzf__manifesto">{{ manifesto }}</p>
 
   <div class="dzf__bars">
     <nav class="dzf__bar dzf__bar--left" aria-label="Footer">
@@ -64,28 +52,18 @@
     position: relative;
     z-index: 100;
     margin-top: 60px;
-    border-top: var(--dz-border) solid var(--dz-divider);
     background: var(--dz-bg);
     color: var(--dz-ink);
     font-size: 10px;
     letter-spacing: 0.02em;
     text-transform: uppercase;
   }
-  .dzf__manifesto {
-    width: min(calc(var(--dz-grid-col) * 4 + var(--dz-grid-gutter) * 3), calc(100% - 2 * var(--dz-grid-margin)));
-    min-width: min(360px, calc(100% - 2 * var(--dz-grid-margin)));
-    margin: 100px auto;
-    font-size: clamp(16px, 1.4vw, 20px);
-    line-height: 1.15;
-    letter-spacing: 0.01em;
-    text-align: center;
-  }
   .dzf__bars {
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
     gap: var(--dz-grid-gutter);
-    padding: 0 var(--dz-inset) var(--dz-inset);
+    padding: var(--dz-inset) var(--dz-inset) var(--dz-inset);
   }
   .dzf__bar {
     display: flex;
@@ -132,7 +110,7 @@
   .dzf__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
   /* Home scrolls endlessly, so the footer can never be reached: there the bars float at the bottom
-     edge (like the header at the top) and the manifesto is left out. */
+     edge (like the header at the top). */
   .dzf--fixed {
     position: fixed;
     left: 0; right: 0; bottom: 0;
@@ -141,11 +119,9 @@
     background: none;
     pointer-events: none;
   }
-  .dzf--fixed .dzf__manifesto { display: none; }
   .dzf--fixed .dzf__bar { pointer-events: auto; }
 
   @media (max-width: 749px) {
-    .dzf__manifesto { margin: 72px auto; }
     .dzf__bars { flex-direction: column; align-items: stretch; gap: 0; }
     .dzf__bar { min-height: 40px; }
     .dzf__bar--left {

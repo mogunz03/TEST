@@ -6,31 +6,29 @@
   Renders the page's content directly so admins edit the page in the normal Shopify
   page editor. Layout, header and typography all come from the shared page frame in
   snippets/dauze-tokens.liquid, so this page looks identical to every other text page
-  (pages, Shopify policy pages): title pinned at the top, only the body scrolls.
+  (pages, Shopify policy pages): one centred column on the grid, scrolling normally.
 {% endcomment %}
 
-<div id="pd-{{ section.id }}">
+<div id="pd-{{ section.id }}" class="dz-doc">
 
-  <header class="dz-head">
+  <header class="dz-doc__head">
     {%- if section.settings.eyebrow != blank -%}
-      <p class="dz-head__eyebrow">{{ section.settings.eyebrow }}</p>
+      <p class="dz-doc__eyebrow">{{ section.settings.eyebrow }}</p>
     {%- endif -%}
 
     {%- if section.settings.show_title -%}
-      <h1 class="dz-head__title">{{ page.title }}</h1>
+      <h1 class="dz-doc__title">{{ page.title }}</h1>
     {%- endif -%}
 
     {%- if section.settings.show_updated_date and page.updated_at != blank -%}
-      <p class="dz-head__meta">
+      <p class="dz-doc__meta">
         {{ section.settings.updated_label | default: 'Last updated' }} {{ page.updated_at | date: '%b %-d, %Y' }}
       </p>
     {%- endif -%}
   </header>
 
-  <div class="dz-body">
-    <div class="dz-prose">
-      {{ page.content }}
-    </div>
+  <div class="dz-prose">
+    {{ page.content }}
   </div>
 
 </div>

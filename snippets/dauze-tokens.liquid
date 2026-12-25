@@ -94,7 +94,7 @@
   html body { -webkit-font-smoothing: antialiased; }
 
   /* Text and utility pages start below the top-left header (product, collection, cart and home have their own spacing). */
-  {%- assign dz_pt = 'page,policy,search,404,blog,article,list-collections,captcha' | split: ',' -%}
+  {%- assign dz_pt = 'search,404,blog,article,list-collections,captcha' | split: ',' -%}
   {%- if template.suffix != 'gallery' and dz_pt contains request.page_type or request.page_type contains 'customers' -%}
   .content-for-layout { padding-top: calc(var(--dz-inset) + 30px + var(--dz-bar-h) + 40px); }
   {%- endif -%}
@@ -154,118 +154,149 @@
   }
 
   /* ------------------------------------------------------------------
-     TEXT PAGES (pages, legal pages, Shopify policy pages)
-     No box, border or shadow: the text sits straight on the page. The title stays
-     put and only the text scrolls, in a region that ends --dz-frame-gap above the
-     footer, so nothing is ever covered. Region bottom = measured footer height
-     (--gf-h, set in global-footer).
+     TEXT PAGES: every page built with the "Becane page" section (About us, legal pages,
+     The Lab...) and Shopify's own policy pages (/policies/...).
+     One column on the 12-column grid: columns 4 to 9 on desktop (centred), 3 to 10 on
+     tablets, full width on phones. Title, text, headings and the contact form all share
+     the same left edge. Nothing is pinned: the page scrolls normally under the header.
      ------------------------------------------------------------------ */
-  body.dz-framed-page { overflow: hidden; padding-bottom: 0; }
+  :root {
+    --dz-doc-w: calc(6 * var(--dz-grid-col) + 5 * var(--dz-grid-gutter));
+    --dz-doc-top: calc(var(--dz-header-bottom, 78px) + 50px);
+  }
+  @media (max-width: 1099px) { :root { --dz-doc-w: calc(8 * var(--dz-grid-col) + 7 * var(--dz-grid-gutter)); } }
+  @media (max-width: 749px)  { :root { --dz-doc-w: calc(100vw - 2 * var(--dz-grid-margin)); --dz-doc-top: calc(var(--dz-header-bottom, 78px) + 36px); } }
 
-  .dz-frame {
-    position: fixed;
-    top: var(--dz-frame-top);
-    bottom: calc(var(--gf-h, 190px) + var(--dz-frame-gap));
-    left: 0;
-    right: 0;
-    display: block;              /* the theme default is a flex column; a plain block scrolls predictably */
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: thin;
-    background: var(--dz-frame-bg);
-    z-index: 1;
-    /* soft edge where the text meets the gap above the footer (static, not an animation) */
-    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
-    mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+  .dz-doc {
+    width: var(--dz-doc-w);
+    max-width: calc(100vw - 2 * var(--dz-grid-margin));
+    margin: 0 auto;
+    padding: var(--dz-doc-top) 0 96px;
+    box-sizing: border-box;
+    color: var(--dz-ink);
   }
-  .dz-frame:focus { outline: none; }
-  .dz-frame:focus-visible { outline: 1px solid rgb(0 0 0 / 0.35); outline-offset: -1px; }
-
-  /* Pinned header: our sections (.dz-head) and Shopify's policy pages
-     (.shopify-policy__title) are identical. Solid page colour hides the text that
-     scrolls beneath; a short static gradient softens the edge. */
-  .dz-head,
-  .dz-frame .shopify-policy__title {
-    position: sticky;
-    top: 0;
-    z-index: 3;
-    margin: 0;
-    padding: 4px max(var(--dz-pad-x), calc((100% - var(--dz-col)) / 2)) 20px;
-    background: var(--dz-frame-bg);
-    text-align: left;
-  }
-  .dz-head::after,
-  .dz-frame .shopify-policy__title::after {
-    content: "";
-    position: absolute;
-    left: 0; right: 0; top: 100%;
-    height: 20px;
-    background: linear-gradient(to bottom, var(--dz-frame-bg), transparent);
-    pointer-events: none;
-  }
-  .dz-head__eyebrow {
+  .dz-doc__head { margin: 0 0 36px; padding: 0 0 14px; border-bottom: var(--dz-border) solid var(--dz-grey); }
+  .dz-doc__eyebrow,
+  .dz-doc__meta {
     margin: 0 0 6px;
+    font-family: var(--dz-font-display);
     font-size: var(--dz-fs-label);
-    font-weight: 400;
     letter-spacing: var(--dz-tracking-label);
     text-transform: uppercase;
-    opacity: 0.55;
+    color: var(--dz-grey);
   }
-  .dz-head__title,
-  .dz-frame .shopify-policy__title h1 {
+  .dz-doc__meta { margin: 8px 0 0; }
+  .dz-doc__title {
     margin: 0;
+    font-family: var(--dz-font-display);
     font-size: var(--dz-fs-title);
     font-weight: 400;
     letter-spacing: var(--dz-tracking-title);
     text-transform: uppercase;
     line-height: 1.3;
+    color: var(--dz-ink);
   }
-  .dz-head__meta {
-    margin: 6px 0 0;
+
+  /* Prose: same size and rhythm as product descriptions */
+  .dz-prose { font-size: var(--dz-fs-body); line-height: 1.8; color: var(--dz-ink); }
+  .dz-prose > :first-child { margin-top: 0; }
+  .dz-prose > :last-child { margin-bottom: 0; }
+  .dz-prose p, .dz-prose ul, .dz-prose ol { margin: 0 0 1.2em; }
+  .dz-prose ul, .dz-prose ol { padding-left: 1.2em; }
+  .dz-prose li { margin: 0 0 0.3em; }
+  .dz-prose h1, .dz-prose h2, .dz-prose h3, .dz-prose h4, .dz-prose h5, .dz-prose h6 {
+    margin: 2.4em 0 0.9em;
+    font-family: var(--dz-font-display);
     font-size: var(--dz-fs-label);
+    font-weight: 400;
     letter-spacing: var(--dz-tracking-label);
     text-transform: uppercase;
-    opacity: 0.55;
+    line-height: 1.5;
+    color: var(--dz-ink);
   }
+  .dz-prose strong, .dz-prose b { font-weight: 600; }
+  .dz-prose a { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 0.5px; }
+  @media (hover: hover) { .dz-prose a:hover { color: var(--dz-hover); } }
+  .dz-prose img { max-width: 100%; height: auto; border-radius: var(--dz-radius-md); }
+  .dz-prose blockquote { margin: 1.6em 0; padding: 0 0 0 16px; border-left: var(--dz-border) solid var(--dz-grey); color: var(--dz-grey); }
+  .dz-prose hr { border: 0; border-top: var(--dz-border) solid var(--dz-grey); margin: 2em 0; }
+  .dz-prose table { width: 100%; border-collapse: collapse; font-size: var(--dz-fs-small); margin: 0 0 1.6em; }
+  .dz-prose th, .dz-prose td { padding: 8px 10px 8px 0; border-bottom: var(--dz-border) solid var(--dz-grey); text-align: left; vertical-align: top; }
+  .dz-prose th { font-family: var(--dz-font-display); font-weight: 400; font-size: var(--dz-fs-label); letter-spacing: var(--dz-tracking-label); text-transform: uppercase; }
 
-  /* Body: one readable column, aligned with the title */
-  .dz-body,
-  .dz-frame .shopify-policy__body {
-    padding: 12px max(var(--dz-pad-x), calc((100% - var(--dz-col)) / 2)) 32px;
-  }
-  .dz-frame .shopify-policy__container { padding: 0; max-width: none; margin: 0; }
-
-  /* One prose style for all of them */
-  .dz-prose,
-  .dz-frame .shopify-policy__body .rte {
+  /* Form fields on text pages (contact form) */
+  .dz-field { display: flex; flex-direction: column; gap: 6px; }
+  .dz-field > span { font-family: var(--dz-font-display); font-size: var(--dz-fs-label); letter-spacing: var(--dz-tracking-label); text-transform: uppercase; color: var(--dz-grey); }
+  .dz-doc .dz-field input,
+  .dz-doc .dz-field textarea {
+    width: 100%;
+    min-height: 40px;
+    padding: 10px 12px;
+    font: inherit;
+    font-family: var(--dz-font);
     font-size: var(--dz-fs-body);
-    line-height: 1.8;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--dz-ink);
+    background: var(--dz-bar);
+    -webkit-backdrop-filter: var(--dz-glass-blur);
+    backdrop-filter: var(--dz-glass-blur);
+    border: var(--dz-border) solid var(--dz-grey);
+    border-radius: var(--dz-r-ctl);
+    box-shadow: none;
+    outline: none;
+    resize: vertical;
   }
-  .dz-prose > :first-child { margin-top: 0; }
-  .dz-prose p, .dz-prose ul, .dz-prose ol,
-  .dz-frame .shopify-policy__body p, .dz-frame .shopify-policy__body ul, .dz-frame .shopify-policy__body ol { margin: 0 0 1.2em; }
-  .dz-prose h1, .dz-prose h2, .dz-prose h3, .dz-prose h4,
-  .dz-frame .shopify-policy__body h1, .dz-frame .shopify-policy__body h2,
-  .dz-frame .shopify-policy__body h3, .dz-frame .shopify-policy__body h4 {
-    margin: 2.4em 0 0.8em;
-    font-size: var(--dz-fs-heading);
-    font-weight: 400;
+  .dz-doc .dz-field input:focus,
+  .dz-doc .dz-field textarea:focus { border-color: var(--dz-ink); }
+  @media (pointer: coarse) { .dz-doc .dz-field input, .dz-doc .dz-field textarea { font-size: 16px; } } /* stops iPhone zooming in */
+  .dz-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 36px; padding: 0 22px;
+    font-family: var(--dz-font-display);
+    font-size: var(--dz-fs-ui);
+    letter-spacing: var(--dz-ls-nav);
+    text-transform: uppercase;
+    color: var(--dz-bg);
+    background: var(--dz-ink);
+    border: 0;
+    border-radius: var(--dz-r-ctl);
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+  @media (hover: hover) { .dz-btn:hover { background: var(--dz-brand); color: #fff; } }
+  .dz-btn:active { background: var(--dz-brand); color: #fff; }
+
+  /* Shopify's own policy pages (/policies/...): same column, same title, same prose */
+  {%- if request.page_type == 'policy' %}
+  .content-for-layout { padding-top: 0 !important; }
+  .shopify-policy__container {
+    width: var(--dz-doc-w) !important;
+    max-width: calc(100vw - 2 * var(--dz-grid-margin)) !important;
+    margin: 0 auto !important;
+    padding: var(--dz-doc-top) 0 96px !important;
+    box-sizing: border-box;
+    color: var(--dz-ink);
+  }
+  .shopify-policy__title { margin: 0 0 36px !important; padding: 0 0 14px; border-bottom: var(--dz-border) solid var(--dz-grey); text-align: left !important; }
+  .shopify-policy__title h1 {
+    margin: 0 !important;
+    font-family: var(--dz-font-display) !important;
+    font-size: var(--dz-fs-title) !important;
+    font-weight: 400 !important;
     letter-spacing: var(--dz-tracking-title);
     text-transform: uppercase;
-    line-height: 1.4;
+    line-height: 1.3;
   }
-  .dz-prose h3, .dz-prose h4,
-  .dz-frame .shopify-policy__body h3, .dz-frame .shopify-policy__body h4 { font-size: var(--dz-fs-body); }
-  .dz-prose a, .dz-frame .shopify-policy__body a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
-  .dz-prose a:hover, .dz-frame .shopify-policy__body a:hover { color: var(--color-primary, #ef5000); }
-  .dz-prose img, .dz-frame .shopify-policy__body img { max-width: 100%; height: auto; border-radius: var(--dz-radius-md, 12px); }
-  .dz-prose blockquote, .dz-frame .shopify-policy__body blockquote {
-    margin: 1.6em 0; padding-left: 1em; border-left: 1px solid var(--dz-hairline); font-style: normal;
+  .shopify-policy__body { font-size: var(--dz-fs-body); line-height: 1.8; }
+  .shopify-policy__body p, .shopify-policy__body ul, .shopify-policy__body ol { margin: 0 0 1.2em; }
+  .shopify-policy__body h1, .shopify-policy__body h2, .shopify-policy__body h3, .shopify-policy__body h4 {
+    margin: 2.4em 0 0.9em; font-family: var(--dz-font-display); font-size: var(--dz-fs-label); font-weight: 400;
+    letter-spacing: var(--dz-tracking-label); text-transform: uppercase; line-height: 1.5;
   }
-  .dz-prose table, .dz-frame .shopify-policy__body table { width: 100%; border-collapse: collapse; font-size: var(--dz-fs-small); }
-  .dz-prose th, .dz-prose td,
-  .dz-frame .shopify-policy__body th, .dz-frame .shopify-policy__body td { padding: 8px 10px; border-bottom: 1px solid var(--dz-hairline); text-align: left; }
+  .shopify-policy__body a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+  {%- endif %}
 
   /* ------------------------------------------------------------------
      STOCK PAGES (search, 404, blog, article, collections list, password)
@@ -407,9 +438,6 @@
   /* Store-name / logo image in the header: logos are drawn in black, so invert it */
   html[data-dz-theme='dark'] .dzh__logo img { filter: invert(1); }
   /* Leftover hard-coded light colours inside DAUZE sections */
-  html[data-dz-theme='dark'] :is([class*='pb-form__field-'] input, [class*='pb-form__field-'] textarea, [class*='pb-form__field-'] select) {
-    color: var(--dz-ink) !important; background: var(--color-input-background) !important; border-color: var(--color-input-border) !important;
-  }
   html[data-dz-theme='dark'] [class*='bcart__qty-'] button:hover { background: rgb(255 255 255 / 0.06) !important; }
   html[data-dz-theme='dark'] .dz-look { --dz-look-ink: #ececec; --dz-look-bg: #0e0e0e; }
   html[data-dz-theme='dark'] .dz-look__sheet, html[data-dz-theme='dark'] .dz-look__card { background: rgb(24 24 24 / 0.94) !important; border-color: rgb(255 255 255 / 0.1) !important; color: var(--dz-ink); }
@@ -417,5 +445,4 @@
   html[data-dz-theme='dark'] .dz-look__size { border-color: rgb(255 255 255 / 0.2) !important; }
   html[data-dz-theme='dark'] .dz-look__add { color: #0e0e0e; }
   html[data-dz-theme='dark'] .dz-look__add:not(:disabled):is(:hover, :active) { color: #fff; }
-  html[data-dz-theme='dark'] .dz-frame:focus-visible { outline-color: rgb(255 255 255 / 0.35); }
 </style>
