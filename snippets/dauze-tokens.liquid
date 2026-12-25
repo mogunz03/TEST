@@ -1,0 +1,458 @@
+{% comment %}
+  DAUZE design tokens. One place for corner radii, the type scale and the text-page
+  layout used by the custom sections, header pill and footer. Theme-wide radii / sizes
+  for the stock Horizon components come from Theme settings (config/settings_data.json).
+
+  Radii      soft but restrained: 8 / 12 / 16px
+  Type       small and quiet: hierarchy comes from case, tracking and spacing, not size
+  Motion     none, except plain opacity fades (see "Motion" below)
+{% endcomment %}
+<style>
+  :root {
+    /* Bar system (step 1 of the structure rebuild, see BECANE-STRUCTURE.md):
+       white bars on a light-grey page, 0.5px dividers, 3px outer / 1px inner corners. */
+    --dz-radius-sm: 3px;  /* buttons, inputs, chips */
+    --dz-radius-md: 3px;  /* cards, images, video */
+    --dz-radius-lg: 3px;  /* drawers, sheets */
+    --dz-r-ctl: 3px;
+    --dz-r-in: 1px;
+
+    /* One typeface, chosen natively in Theme settings > Typography > Body.
+       Zara-like setup: a neutral grotesk (e.g. Neue Haas Unica from Shopify's font library). */
+    --dz-font: var(--font-body--family, 'Helvetica Neue', Helvetica, Arial, sans-serif);
+    /* Display face for navigation, labels, buttons, titles and the manifesto: a wide grotesk.
+       Set in Customize > Header > DAUZE header > Display font (any Google Fonts family). */
+    --dz-font-display: var(--dz-font-display-custom, var(--dz-font));
+    /* Type scale (Zara-like: small, flat hierarchy, uppercase for navigation) */
+    --dz-fs-nav: 11px;
+    --dz-fs-ui: 11px;
+    --dz-fs-text: 12px;
+    --dz-fs-name: 12px;
+    --dz-fs-h: 14px;
+    --dz-fs-display: clamp(20px, 2.2vw, 32px);
+    --dz-ls-nav: 0.02em;
+    --dz-bg: #f4f4f4;          /* page */
+    --dz-bar: rgb(255 255 255 / 0.45);   /* bars and panels: frosted glass */
+    --dz-glass-blur: blur(14px) saturate(140%);
+    --dz-ink: #0a0a0a;         /* text */
+    --dz-grey: #b2b2b2;        /* secondary text, counts, disabled */
+    --dz-hover: #666666;       /* text-link hover (orange stays for Add to cart / checkout) */
+    --dz-divider: #e6e6e6;
+    --dz-border: 0.5px;
+    --dz-overlay: rgb(245 245 245 / 0.8);
+    --dz-blur: 5px;
+    --dz-bar-h: 28px;
+    --dz-gap: 10px;            /* inner padding of a bar */
+    --dz-gap-s: 8px;           /* space between items in a bar */
+
+    /* 12-column grid: 30px outer margin, 20px gutter (desktop) */
+    --dz-grid-margin: 30px;
+    --dz-grid-gutter: 20px;
+    --dz-inset: var(--dz-grid-gutter);   /* distance of fixed bars from the screen edge */
+    --dz-grid-col: calc((100vw - 11 * var(--dz-grid-gutter) - 2 * var(--dz-grid-margin)) / 12);
+    --dz-brand: #ef5000;
+
+    --dz-fs-label: 10px;
+    --dz-fs-small: 11px;
+    --dz-fs-body: 12px;
+    --dz-fs-lead: 13px;
+    --dz-fs-heading: clamp(12px, 1vw, 14px);
+    --dz-fs-title: clamp(12px, 1.1vw, 16px);
+    --dz-fs-hero: clamp(16px, 1.8vw, 24px);
+
+    --dz-tracking-label: 0.1em;
+    --dz-tracking-title: 0.08em;
+
+    /* Text pages */
+    --dz-frame-top: 76px;     /* clear of the floating logo */
+    --dz-frame-gap: 24px;     /* always-empty strip between the text and the footer */
+    --dz-bottom-gap: 56px;    /* same idea on pages that scroll normally */
+    --dz-frame-bg: var(--color-background, #fff);
+    --dz-hairline: rgb(0 0 0 / 0.1);
+    --dz-pad-x: 32px;
+    --dz-col: 760px;          /* readable column width */
+  }
+  @media (max-width: 749px) {
+    :root {
+      --dz-frame-top: 60px; --dz-pad-x: 20px;
+      --dz-bar-h: 33px;
+      --dz-grid-margin: 16px;
+      --dz-grid-gutter: 12px;
+    }
+  }
+
+  /* One typeface everywhere (the custom sections each had their own font variable). */
+  html body, html body :is(h1,h2,h3,h4,h5,h6,p,a,span,li,button,input,select,textarea,label,summary,td,th,small,strong,em) {
+    font-family: var(--dz-font) !important;
+  }
+  /* Wide display face: navigation, buttons, labels, titles, prices and the header/footer bars.
+     Running text (descriptions, policies) stays in the body font so it reads easily. */
+  html body :is(h1,h2,h3,h4,h5,h6,button,label,summary,th,nav,nav *,.dzh,.dzh *,.dzf,.dzf *,.dz-bar,.dz-bar *,
+    [class*='title'],[class*='label'],[class*='price'],[class*='btn'],[class*='button'],[class*='counter'],[class*='size-pill'],
+    [class*='bcart__count'],[class*='bcart__row'] *,[class*='bcart__qty'] *,[class*='bcart__continue'],[class*='bcart__item-variant'],
+    .dzs__count,.dzs__meta,.dzs__meta *,.dzs__form input,.dzs__pages,.dzs__pages *,.dzs__empty,.dz-doc__eyebrow,.dz-doc__meta,.dz-field > span) {
+    font-family: var(--dz-font-display) !important;
+  }
+  html body { -webkit-font-smoothing: antialiased; }
+
+  /* Text and utility pages start below the top-left header (product, collection, cart and home have their own spacing). */
+  {%- assign dz_pt = 'blog,article,list-collections,captcha' | split: ',' -%}
+  {%- if template.suffix != 'gallery' and dz_pt contains request.page_type or request.page_type contains 'customers' -%}
+  .content-for-layout { padding-top: calc(var(--dz-inset) + 30px + var(--dz-bar-h) + 40px); }
+  {%- endif -%}
+
+  /* Grid helper for the new layouts: .dz-grid + .dz-span-N (1..12) */
+  .dz-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--dz-grid-gutter);
+    padding-inline: var(--dz-grid-margin);
+  }
+  .dz-span-2 { grid-column: span 2; } .dz-span-3 { grid-column: span 3; } .dz-span-4 { grid-column: span 4; }
+  .dz-span-6 { grid-column: span 6; } .dz-span-8 { grid-column: span 8; } .dz-span-12 { grid-column: 1 / -1; }
+  .dz-center-8 { grid-column: 3 / span 8; } .dz-center-4 { grid-column: 5 / span 4; }
+  @media (max-width: 749px) {
+    .dz-span-2, .dz-span-3, .dz-span-4, .dz-span-6, .dz-span-8, .dz-center-8, .dz-center-4 { grid-column: 1 / -1; }
+  }
+
+  /* Bar primitives used by the header, footer and info bars in the next steps */
+  .dz-glass, .dz-bar {
+    background: var(--dz-bar);
+    -webkit-backdrop-filter: var(--dz-glass-blur);
+    backdrop-filter: var(--dz-glass-blur);
+  }
+  .dz-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--dz-gap-s);
+    height: var(--dz-bar-h);
+    padding: 0 var(--dz-gap);
+    color: var(--dz-ink);
+    border-radius: var(--dz-r-ctl);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .dz-bar + .dz-bar { border-top: var(--dz-border) solid var(--dz-divider); }
+  .dz-bars > .dz-bar { border-radius: 0; }
+  .dz-bars > .dz-bar:first-child { border-top-left-radius: var(--dz-r-ctl); border-top-right-radius: var(--dz-r-ctl); }
+  .dz-bars > .dz-bar:last-child { border-bottom-left-radius: var(--dz-r-ctl); border-bottom-right-radius: var(--dz-r-ctl); }
+  .dz-bar a, .dz-bar button { color: inherit; text-decoration: none; transition: color 0.3s ease; }
+  @media (hover: hover) { .dz-bar a:hover, .dz-bar button:hover { color: var(--dz-hover); } }
+  .dz-count { color: var(--dz-grey); margin-left: 4px; }
+
+  /* ------------------------------------------------------------------
+     Motion
+     Nothing slides, scales, spins or bounces. The only motion allowed is a plain
+     opacity fade. Those are written inside @media (prefers-reduced-motion:
+     no-preference), so a visitor who turned motion off gets none, and a browser
+     that cannot run the effect simply shows the end state.
+     ------------------------------------------------------------------ */
+  /* Page-to-page transition: keep the cross-fade, drop the "slide in from the top" the
+     theme adds on top of it. (Only browsers with View Transitions run this at all.) */
+  :root {
+    --view-transition-new-main-content: var(--animation-speed) var(--animation-easing) both fadeIn;
+  }
+
+  /* ------------------------------------------------------------------
+     TEXT PAGES: every page built with the "Becane page" section (About us, legal pages,
+     The Lab...) and Shopify's own policy pages (/policies/...).
+     One column on the 12-column grid: columns 4 to 9 on desktop (centred), 3 to 10 on
+     tablets, full width on phones. Title, text, headings and the contact form all share
+     the same left edge. Nothing is pinned: the page scrolls normally under the header.
+     ------------------------------------------------------------------ */
+  :root {
+    --dz-doc-w: calc(6 * var(--dz-grid-col) + 5 * var(--dz-grid-gutter));
+    --dz-doc-top: calc(var(--dz-header-bottom, 78px) + 50px);
+  }
+  @media (max-width: 1099px) { :root { --dz-doc-w: calc(8 * var(--dz-grid-col) + 7 * var(--dz-grid-gutter)); } }
+  @media (max-width: 749px)  { :root { --dz-doc-w: calc(100vw - 2 * var(--dz-grid-margin)); --dz-doc-top: calc(var(--dz-header-bottom, 78px) + 36px); } }
+
+  .dz-doc {
+    width: var(--dz-doc-w);
+    max-width: calc(100vw - 2 * var(--dz-grid-margin));
+    margin: 0 auto;
+    padding: var(--dz-doc-top) 0 96px;
+    box-sizing: border-box;
+    color: var(--dz-ink);
+  }
+  .dz-doc__head { margin: 0 0 36px; padding: 0 0 14px; border-bottom: var(--dz-border) solid var(--dz-grey); }
+  .dz-doc__eyebrow,
+  .dz-doc__meta {
+    margin: 0 0 6px;
+    font-family: var(--dz-font-display);
+    font-size: var(--dz-fs-label);
+    letter-spacing: var(--dz-tracking-label);
+    text-transform: uppercase;
+    color: var(--dz-grey);
+  }
+  .dz-doc__meta { margin: 8px 0 0; }
+  .dz-doc__title {
+    margin: 0;
+    font-family: var(--dz-font-display);
+    font-size: var(--dz-fs-title);
+    font-weight: 400;
+    letter-spacing: var(--dz-tracking-title);
+    text-transform: uppercase;
+    line-height: 1.3;
+    color: var(--dz-ink);
+  }
+
+  /* Prose: same size and rhythm as product descriptions */
+  .dz-prose { font-size: var(--dz-fs-body); line-height: 1.8; color: var(--dz-ink); }
+  .dz-prose > :first-child { margin-top: 0; }
+  .dz-prose > :last-child { margin-bottom: 0; }
+  .dz-prose p, .dz-prose ul, .dz-prose ol { margin: 0 0 1.2em; }
+  .dz-prose ul, .dz-prose ol { padding-left: 1.2em; }
+  .dz-prose li { margin: 0 0 0.3em; }
+  .dz-prose h1, .dz-prose h2, .dz-prose h3, .dz-prose h4, .dz-prose h5, .dz-prose h6 {
+    margin: 2.4em 0 0.9em;
+    font-family: var(--dz-font-display);
+    font-size: var(--dz-fs-label);
+    font-weight: 400;
+    letter-spacing: var(--dz-tracking-label);
+    text-transform: uppercase;
+    line-height: 1.5;
+    color: var(--dz-ink);
+  }
+  .dz-prose strong, .dz-prose b { font-weight: 600; }
+  .dz-prose a { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 0.5px; }
+  @media (hover: hover) { .dz-prose a:hover { color: var(--dz-hover); } }
+  .dz-prose img { max-width: 100%; height: auto; border-radius: var(--dz-radius-md); }
+  .dz-prose blockquote { margin: 1.6em 0; padding: 0 0 0 16px; border-left: var(--dz-border) solid var(--dz-grey); color: var(--dz-grey); }
+  .dz-prose hr { border: 0; border-top: var(--dz-border) solid var(--dz-grey); margin: 2em 0; }
+  .dz-prose table { width: 100%; border-collapse: collapse; font-size: var(--dz-fs-small); margin: 0 0 1.6em; }
+  .dz-prose th, .dz-prose td { padding: 8px 10px 8px 0; border-bottom: var(--dz-border) solid var(--dz-grey); text-align: left; vertical-align: top; }
+  .dz-prose th { font-family: var(--dz-font-display); font-weight: 400; font-size: var(--dz-fs-label); letter-spacing: var(--dz-tracking-label); text-transform: uppercase; }
+
+  /* Form fields on text pages (contact form) */
+  .dz-field { display: flex; flex-direction: column; gap: 6px; }
+  .dz-field > span { font-family: var(--dz-font-display); font-size: var(--dz-fs-label); letter-spacing: var(--dz-tracking-label); text-transform: uppercase; color: var(--dz-grey); }
+  .dz-doc .dz-field input,
+  .dz-doc .dz-field textarea {
+    width: 100%;
+    min-height: 40px;
+    padding: 10px 12px;
+    font: inherit;
+    font-family: var(--dz-font);
+    font-size: var(--dz-fs-body);
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--dz-ink);
+    background: var(--dz-bar);
+    -webkit-backdrop-filter: var(--dz-glass-blur);
+    backdrop-filter: var(--dz-glass-blur);
+    border: var(--dz-border) solid var(--dz-grey);
+    border-radius: var(--dz-r-ctl);
+    box-shadow: none;
+    outline: none;
+    resize: vertical;
+  }
+  .dz-doc .dz-field input:focus,
+  .dz-doc .dz-field textarea:focus { border-color: var(--dz-ink); }
+  @media (pointer: coarse) { .dz-doc .dz-field input, .dz-doc .dz-field textarea { font-size: 16px; } } /* stops iPhone zooming in */
+  .dz-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 36px; padding: 0 22px;
+    font-family: var(--dz-font-display);
+    font-size: var(--dz-fs-ui);
+    letter-spacing: var(--dz-ls-nav);
+    text-transform: uppercase;
+    color: var(--dz-bg);
+    background: var(--dz-ink);
+    border: 0;
+    border-radius: var(--dz-r-ctl);
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+  @media (hover: hover) { .dz-btn:hover { background: var(--dz-brand); color: #fff; } }
+  .dz-btn:active { background: var(--dz-brand); color: #fff; }
+
+  /* Shopify's own policy pages (/policies/...): same column, same title, same prose */
+  {%- if request.page_type == 'policy' %}
+  .content-for-layout { padding-top: 0 !important; }
+  .shopify-policy__container {
+    width: var(--dz-doc-w) !important;
+    max-width: calc(100vw - 2 * var(--dz-grid-margin)) !important;
+    margin: 0 auto !important;
+    padding: var(--dz-doc-top) 0 96px !important;
+    box-sizing: border-box;
+    color: var(--dz-ink);
+  }
+  .shopify-policy__title { margin: 0 0 36px !important; padding: 0 0 14px; border-bottom: var(--dz-border) solid var(--dz-grey); text-align: left !important; }
+  .shopify-policy__title h1 {
+    margin: 0 !important;
+    font-family: var(--dz-font-display) !important;
+    font-size: var(--dz-fs-title) !important;
+    font-weight: 400 !important;
+    letter-spacing: var(--dz-tracking-title);
+    text-transform: uppercase;
+    line-height: 1.3;
+  }
+  .shopify-policy__body { font-size: var(--dz-fs-body); line-height: 1.8; }
+  .shopify-policy__body p, .shopify-policy__body ul, .shopify-policy__body ol { margin: 0 0 1.2em; }
+  .shopify-policy__body h1, .shopify-policy__body h2, .shopify-policy__body h3, .shopify-policy__body h4 {
+    margin: 2.4em 0 0.9em; font-family: var(--dz-font-display); font-size: var(--dz-fs-label); font-weight: 400;
+    letter-spacing: var(--dz-tracking-label); text-transform: uppercase; line-height: 1.5;
+  }
+  .shopify-policy__body a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+  /* Shopify's policy texts mark subheadings as a bold line followed by a line break:
+     give those the same small-capitals heading as the rest of the site. */
+  .shopify-policy__body p > strong:first-child:has(+ br) {
+    display: block; margin: 2.4em 0 0.6em;
+    font-family: var(--dz-font-display); font-size: var(--dz-fs-label); font-weight: 400;
+    letter-spacing: var(--dz-tracking-label); text-transform: uppercase; line-height: 1.5;
+  }
+  .shopify-policy__body p > strong:first-child:has(+ br) + br { display: none; }
+  .shopify-policy__body > .rte > br, .shopify-policy__body p:empty { display: none; }
+  {%- endif %}
+
+  /* ------------------------------------------------------------------
+     STOCK PAGES (search, 404, blog, article, collections list, password)
+     Same voice as the custom pages: small uppercase tracked headings, hairlines,
+     page colour behind everything, soft corners.
+     ------------------------------------------------------------------ */
+  {%- case request.page_type -%}
+  {%- when 'blog', 'article', 'list-collections', 'password' %}
+  main h1, main h2, main h3, main .h1, main .h2, main .h3,
+  .password-content h1 {
+    font-size: var(--dz-fs-title);
+    font-weight: 400;
+    letter-spacing: var(--dz-tracking-title);
+    text-transform: uppercase;
+    line-height: 1.3;
+  }
+  main p, main .rte, main li { font-size: var(--dz-fs-body); line-height: 1.7; }
+  main .button, main button[type="submit"], .password-content button { border-radius: var(--dz-radius-sm); font-size: var(--dz-fs-small); letter-spacing: var(--dz-tracking-label); text-transform: uppercase; }
+  main input, main select, main textarea, .password-content input { border-radius: var(--dz-radius-sm); font-size: var(--dz-fs-body); }
+  main img, main video { border-radius: var(--dz-radius-md); }
+  main a:not(.button) { text-underline-offset: 3px; }
+  main time, main .blog-post-details, .blog-post-comment__date { font-size: var(--dz-fs-label); letter-spacing: var(--dz-tracking-label); text-transform: uppercase; opacity: 0.6; }
+  {%- endcase %}
+
+  /* ------------------------------------------------------------------
+     ICONS (snippets/dauze-icon.liquid): same hairline stroke at every size
+     ------------------------------------------------------------------ */
+  .dz-ico {
+    display: block;
+    width: 100%; height: 100%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.25px;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .dz-ico * { vector-effect: non-scaling-stroke; }
+
+  /* ------------------------------------------------------------------
+     DARK MODE
+     html[data-dz-theme='dark'] is set by the script at the top of layout/theme.liquid
+     (system setting on first visit, then the header / footer toggle).
+     Every colour below overrides the light value; section colour settings in the editor
+     still drive light mode.
+     ------------------------------------------------------------------ */
+  .dz-mode { display: inline-flex; align-items: center; gap: 6px; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  .dz-mode__dot {
+    width: 9px; height: 9px; flex: none;
+    border: 1px solid currentColor; border-radius: 50%;
+    background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+  }
+  .dz-mode--text .dz-mode__on { display: none; }
+  html[data-dz-theme='dark'] .dz-mode--text .dz-mode__on { display: inline; }
+  html[data-dz-theme='dark'] .dz-mode--text .dz-mode__off { display: none; }
+  html[data-dz-theme='dark'] .dz-mode__dot { transform: rotate(180deg); }
+  @media (hover: hover) { .dz-mode:hover { color: var(--dz-hover); } }
+
+  html[data-dz-theme='dark'] {
+    color-scheme: dark;
+    --dz-bg: #0e0e0e;
+    --dz-bar: rgb(34 34 34 / 0.55);
+    --dz-ink: #ececec;
+    --dz-grey: #6f6f6f;
+    --dz-hover: #a8a8a8;
+    --dz-divider: #2a2a2a;
+    --dz-overlay: rgb(14 14 14 / 0.8);
+    --dz-hairline: rgb(255 255 255 / 0.12);
+    /* Behind product cut-outs. Several DAUZE pieces are black: on a black page they vanish,
+       so photos sit on a mid-grey plate. */
+    --dz-plate: #5c5c5c;
+  }
+  html[data-dz-theme='dark'],
+  html[data-dz-theme='dark'] [class*='color-scheme-'] {
+    --color-background: rgb(14 14 14);
+    --color-background-rgb: 14 14 14;
+    --color-foreground: rgb(236 236 236);
+    --color-foreground-rgb: 236 236 236;
+    --color-foreground-heading: rgb(236 236 236);
+    --color-foreground-heading-rgb: 236 236 236;
+    --color-border: rgb(42 42 42);
+    --color-border-rgb: 42 42 42;
+    --color-shadow: rgb(0 0 0);
+    --color-shadow-rgb: 0 0 0;
+    --color-primary-button-text: rgb(14 14 14);
+    --color-primary-button-background: rgb(236 236 236);
+    --color-primary-button-border: rgb(236 236 236);
+    --color-primary-button-hover-text: rgb(255 255 255);
+    --color-primary-button-hover-background: rgb(239 80 0);
+    --color-primary-button-hover-border: rgb(239 80 0);
+    --color-secondary-button-text: rgb(236 236 236);
+    --color-secondary-button-background: rgb(14 14 14);
+    --color-secondary-button-border: rgb(236 236 236);
+    --color-secondary-button-hover-text: rgb(239 80 0);
+    --color-secondary-button-hover-background: rgb(14 14 14);
+    --color-secondary-button-hover-border: rgb(239 80 0);
+    --color-input-background: rgb(24 24 24);
+    --color-input-text: rgb(236 236 236);
+    --color-input-text-rgb: 236 236 236;
+    --color-input-border: rgb(58 58 58);
+    --color-input-hover-background: rgb(30 30 30);
+    --color-variant-background: rgb(14 14 14);
+    --color-variant-border: rgb(58 58 58);
+    --color-variant-text: rgb(236 236 236);
+    --color-variant-text-rgb: 236 236 236;
+    --color-variant-hover-background: rgb(30 30 30);
+    --color-variant-hover-text: rgb(236 236 236);
+    --color-variant-hover-border: rgb(236 236 236);
+    --color-selected-variant-background: rgb(236 236 236);
+    --color-selected-variant-border: rgb(236 236 236);
+    --color-selected-variant-text: rgb(14 14 14);
+    --color-selected-variant-hover-background: rgb(236 236 236);
+    --color-selected-variant-hover-text: rgb(14 14 14);
+    --color-selected-variant-hover-border: rgb(236 236 236);
+    --opacity-5-15: 0.15;
+    --opacity-10-25: 0.25;
+    --opacity-35-55: 0.55;
+    --opacity-40-60: 0.6;
+    --opacity-30-60: 0.6;
+  }
+  html[data-dz-theme='dark'] body { background-color: var(--dz-bg); color: var(--dz-ink); }
+
+  /* DAUZE sections: their editor colours are light-mode colours, so dark mode replaces them. */
+  html[data-dz-theme='dark'] :is([id^='bcn-product-'], [id^='bcoll-'], [id^='bcart-'], [id^='pb-'], [id^='il-']) {
+    --bcn-bg: var(--dz-bg) !important; --bcn-fg: var(--dz-ink) !important; --bcn-muted: var(--dz-grey) !important;
+    --bcn-hairline: var(--dz-divider) !important; --bcn-atc-bg: var(--dz-ink) !important; --bcn-atc-fg: var(--dz-bg) !important;
+    --bcn-overlay-bg: var(--dz-bg) !important;
+    --bc-bg: var(--dz-bg) !important; --bc-fg: var(--dz-ink) !important; --bc-muted: var(--dz-grey) !important;
+    --bc-hairline: var(--dz-divider) !important; --bc-btn-bg: var(--dz-ink) !important; --bc-btn-fg: var(--dz-bg) !important;
+    --pb-bg: var(--dz-bg) !important; --pb-fg: var(--dz-ink) !important; --pb-muted: var(--dz-grey) !important;
+    --il-bg: var(--dz-bg) !important; --il-fg: var(--dz-ink) !important; --il-muted: var(--dz-grey) !important;
+    --il-btn-bg: var(--dz-ink) !important; --il-btn-fg: var(--dz-bg) !important;
+  }
+  /* Product photos: grey plate, no multiply (multiply on a dark page turns everything black) */
+  html[data-dz-theme='dark'] :is([class*='bcoll__card-img-'], [class*='bcn-media-item-'], [class*='bcn-img-counter__thumb-'], [class*='bcart__item-img-'], [class*='il-card__img-'], .dz-look__media) {
+    background: var(--dz-plate) !important;
+  }
+  html[data-dz-theme='dark'] [class*='bcoll__card-img-'] { margin: 8% 8% 0 !important; border-radius: var(--dz-r-ctl); }
+  html[data-dz-theme='dark'] [class*='bcoll__card-img-'] img { mix-blend-mode: normal !important; }
+  /* Header logo: the DAUZE logo is orange, which reads on both backgrounds, so it is left as is. */
+  /* Leftover hard-coded light colours inside DAUZE sections */
+  html[data-dz-theme='dark'] [class*='bcart__qty-'] button:hover { background: rgb(255 255 255 / 0.06) !important; }
+  html[data-dz-theme='dark'] .dz-look { --dz-look-ink: #ececec; --dz-look-bg: #0e0e0e; }
+  html[data-dz-theme='dark'] .dz-look__sheet, html[data-dz-theme='dark'] .dz-look__card { background: rgb(24 24 24 / 0.94) !important; border-color: rgb(255 255 255 / 0.1) !important; color: var(--dz-ink); }
+  html[data-dz-theme='dark'] .dz-look__size[aria-checked='true'] { color: #0e0e0e; }
+  html[data-dz-theme='dark'] .dz-look__size { border-color: rgb(255 255 255 / 0.2) !important; }
+  html[data-dz-theme='dark'] .dz-look__add { color: #0e0e0e; }
+  html[data-dz-theme='dark'] .dz-look__add:not(:disabled):is(:hover, :active) { color: #fff; }
+</style>

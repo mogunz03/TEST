@@ -1,0 +1,587 @@
+{% comment %}
+  Becane Cart
+  File: sections/cart-becane.liquid
+
+  Two states:
+    EMPTY  — quiet "YOUR CART IS EMPTY" + single CTA to shop
+    FILLED — line items list + subtotal + checkout button
+{% endcomment %}
+
+{% liquid
+  if section.settings.font_preset == 'custom'
+    assign heading_font = section.settings.heading_font.family | append: ', ' | append: section.settings.heading_font.fallback_families
+    assign body_font    = section.settings.body_font.family    | append: ', ' | append: section.settings.body_font.fallback_families
+  else
+    assign heading_font = settings.type_heading_font.family | append: ', ' | append: settings.type_heading_font.fallback_families
+    assign body_font    = settings.type_body_font.family | append: ', ' | append: settings.type_body_font.fallback_families
+  endif
+%}
+
+{%- if section.settings.font_preset == 'custom' -%}
+  {{ section.settings.heading_font | font_face: font_display: 'swap' }}
+  {{ section.settings.body_font    | font_face: font_display: 'swap' }}
+{%- endif -%}
+
+{% style %}
+  /* Cart on the shared DAUZE system (snippets/dauze-tokens.liquid): same grid, type, bars and
+     buttons as the product and collection pages, in day and night mode. Colours come from the
+     --dz-* tokens; the colour settings below are kept only for compatibility. */
+  #bcart-{{ section.id }} {
+    color: var(--dz-ink);
+    font-family: var(--dz-font);
+    min-height: 70vh;
+    min-height: 70dvh;
+    padding: calc(var(--dz-header-bottom, 78px) + 50px) var(--dz-grid-margin) 96px;
+    box-sizing: border-box;
+  }
+  #bcart-{{ section.id }} *,
+  #bcart-{{ section.id }} *::before,
+  #bcart-{{ section.id }} *::after { box-sizing: border-box; }
+
+  /* labels, names, prices: display face; small grey labels like the rest of the site */
+  .bcart__title-{{ section.id }},
+  .bcart__empty-title-{{ section.id }} {
+    margin: 0;
+    font-family: var(--dz-font-display);
+    font-size: var(--dz-fs-title);
+    font-weight: 400;
+    letter-spacing: var(--dz-tracking-title);
+    text-transform: uppercase;
+    line-height: 1.3;
+  }
+  .bcart__count-{{ section.id }},
+  .bcart__empty-eyebrow-{{ section.id }},
+  .bcart__item-variant-{{ section.id }},
+  .bcart__note-{{ section.id }} label,
+  .bcart__row-{{ section.id }} .label {
+    font-family: var(--dz-font-display);
+    font-size: var(--dz-fs-label);
+    font-weight: 400;
+    letter-spacing: var(--dz-tracking-label);
+    text-transform: uppercase;
+    color: var(--dz-grey);
+  }
+
+  /* EMPTY */
+  .bcart__empty-{{ section.id }} { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; }
+
+  /* FILLED: header across the grid, then items (8 columns) and summary (4 columns) */
+  .bcart__header-{{ section.id }} {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 24px;
+    padding-bottom: 14px; margin-bottom: 0;
+    border-bottom: var(--dz-border) solid var(--dz-grey);
+  }
+  #bcart-form-{{ section.id }} {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--dz-grid-gutter);
+    align-items: start;
+  }
+  .bcart__items-{{ section.id }} { grid-column: 1 / span 8; display: flex; flex-direction: column; }
+  .bcart__summary-{{ section.id }} {
+    grid-column: 9 / span 4;
+    position: sticky;
+    top: calc(var(--dz-header-bottom, 78px) + 20px);
+    display: flex; flex-direction: column; gap: 16px;
+    padding-top: 20px;
+  }
+
+  .bcart__item-{{ section.id }} {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr) auto auto;
+    gap: 20px;
+    align-items: start;
+    padding: 20px 0;
+    border-bottom: var(--dz-border) solid var(--dz-divider);
+  }
+  .bcart__item-img-{{ section.id }} {
+    display: block; width: 96px; aspect-ratio: 4 / 5;
+    background: transparent; border-radius: var(--dz-r-ctl); overflow: hidden;
+  }
+  .bcart__item-img-{{ section.id }} img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .bcart__item-info-{{ section.id }} { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .bcart__item-title-{{ section.id }} {
+    margin: 0;
+    font-family: var(--dz-font-display);
+    font-size: var(--dz-fs-name);
+    font-weight: 400;
+    letter-spacing: var(--dz-ls-nav);
+    text-transform: uppercase;
+    line-height: 1.35;
+  }
+  .bcart__item-title-{{ section.id }} a { color: inherit; text-decoration: none; }
+  .bcart__item-remove-{{ section.id }},
+  .bcart__continue-{{ section.id }} {
+    align-self: flex-start;
+    padding: 0; margin-top: 6px;
+    font-family: var(--dz-font-display);
+    font-size: var(--dz-fs-label);
+    font-weight: 400;
+    letter-spacing: var(--dz-tracking-label);
+    text-transform: uppercase;
+    color: var(--dz-grey);
+    background: none; border: 0; cursor: pointer;
+    text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 0.5px;
+  }
+  @media (hover: hover) {
+    .bcart__item-title-{{ section.id }} a:hover,
+    .bcart__item-remove-{{ section.id }}:hover,
+    .bcart__continue-{{ section.id }}:hover { color: var(--dz-hover); }
+  }
+
+  /* quantity: a small bar */
+  .bcart__qty-{{ section.id }} {
+    display: inline-flex; align-items: center; height: var(--dz-bar-h);
+    background: var(--dz-bar);
+    -webkit-backdrop-filter: var(--dz-glass-blur); backdrop-filter: var(--dz-glass-blur);
+    border: var(--dz-border) solid var(--dz-grey);
+    border-radius: var(--dz-r-ctl);
+  }
+  .bcart__qty-{{ section.id }} button {
+    width: 28px; height: 100%; padding: 0;
+    background: none; border: 0; cursor: pointer;
+    font-family: var(--dz-font-display); font-size: var(--dz-fs-ui); color: var(--dz-ink);
+  }
+  @media (hover: hover) { .bcart__qty-{{ section.id }} button:hover { color: var(--dz-hover); background: none !important; } }
+  .bcart__qty-{{ section.id }} input {
+    width: 28px; height: 100%; padding: 0;
+    border: 0; background: transparent; outline: none; box-shadow: none;
+    text-align: center;
+    font-family: var(--dz-font-display); font-size: var(--dz-fs-ui); color: var(--dz-ink);
+    -moz-appearance: textfield;
+  }
+  .bcart__qty-{{ section.id }} input::-webkit-outer-spin-button,
+  .bcart__qty-{{ section.id }} input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+  .bcart__item-price-{{ section.id }},
+  .bcart__row-{{ section.id }} .value {
+    font-family: var(--dz-font-display);
+    font-size: var(--dz-fs-ui);
+    letter-spacing: var(--dz-ls-nav);
+    white-space: nowrap;
+    text-align: right;
+  }
+  .bcart__item-price-{{ section.id }} { line-height: var(--dz-bar-h); min-width: 70px; }
+
+  /* SUMMARY */
+  .bcart__note-{{ section.id }} { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+  .bcart__note-{{ section.id }} label { margin: 0; }
+  .bcart__note-{{ section.id }} textarea {
+    width: 100%; min-height: 72px; padding: 10px 12px; resize: vertical;
+    font-family: var(--dz-font); font-size: var(--dz-fs-body); color: var(--dz-ink);
+    background: var(--dz-bar);
+    -webkit-backdrop-filter: var(--dz-glass-blur); backdrop-filter: var(--dz-glass-blur);
+    border: var(--dz-border) solid var(--dz-grey); border-radius: var(--dz-r-ctl);
+    outline: none; box-shadow: none;
+  }
+  .bcart__note-{{ section.id }} textarea:focus { border-color: var(--dz-ink); }
+  .bcart__note-{{ section.id }} textarea::placeholder { color: var(--dz-grey); }
+  .bcart__totals-{{ section.id }} { display: flex; flex-direction: column; gap: 6px; }
+  .bcart__row-{{ section.id }} { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+  .bcart__row-{{ section.id }}.is-total { padding-top: 12px; border-top: var(--dz-border) solid var(--dz-grey); }
+  .bcart__row-{{ section.id }}.is-total .label { color: var(--dz-ink); }
+  .bcart__row-{{ section.id }} .label[style] { font-size: var(--dz-fs-label) !important; text-transform: none !important; }
+
+  /* buttons: same as Add to cart (ink, orange on hover) */
+  .bcart__checkout-{{ section.id }},
+  .bcart__btn-{{ section.id }} {
+    display: inline-flex; align-items: center; justify-content: space-between; gap: 24px;
+    height: 40px; padding: 0 16px;
+    font-family: var(--dz-font-display);
+    font-size: var(--dz-fs-ui);
+    font-weight: 400;
+    letter-spacing: var(--dz-ls-nav);
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--dz-bg);
+    background: var(--dz-ink);
+    border: 0; border-radius: var(--dz-r-ctl);
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+  .bcart__checkout-{{ section.id }} { width: 100%; }
+  .bcart__checkout__ico-{{ section.id }} { width: 14px; height: 14px; display: block; flex-shrink: 0; }
+  @media (hover: hover) {
+    .bcart__checkout-{{ section.id }}:hover,
+    .bcart__btn-{{ section.id }}:hover { background: var(--dz-brand, #ef5000); color: #fff; }
+  }
+  .bcart__checkout-{{ section.id }}:active,
+  .bcart__btn-{{ section.id }}:active { background: var(--dz-brand, #ef5000); color: #fff; }
+  .bcart__checkout-{{ section.id }}:focus-visible { outline: 1px solid var(--dz-ink); outline-offset: 2px; }
+  .bcart__continue-{{ section.id }} { margin-top: 0; }
+
+  @media screen and (max-width: 1099px) {
+    .bcart__items-{{ section.id }} { grid-column: 1 / span 7; }
+    .bcart__summary-{{ section.id }} { grid-column: 8 / span 5; }
+  }
+  @media screen and (max-width: 749px) {
+    #bcart-{{ section.id }} { padding-top: calc(var(--dz-header-bottom, 78px) + 36px); padding-bottom: 64px; }
+    #bcart-form-{{ section.id }} { display: block; }
+    .bcart__summary-{{ section.id }} { position: static; padding-top: 24px; }
+    .bcart__item-{{ section.id }} { grid-template-columns: 80px minmax(0, 1fr) auto; gap: 14px; }
+    .bcart__item-img-{{ section.id }} { width: 80px; }
+    .bcart__qty-{{ section.id }} { grid-column: 2; grid-row: 2; justify-self: start; }
+    .bcart__item-price-{{ section.id }} { grid-column: 3; grid-row: 1; line-height: 1.35; }
+  }
+{% endstyle %}
+
+{%- liquid
+  comment
+    "Continue shopping" goes to the first collection in the main menu (Chapter 01), not Shopify's "all products" page.
+  endcomment
+  assign shop_url = routes.all_products_collection_url
+  for l in linklists['main-menu'].links
+    if l.type == 'collection_link'
+      assign shop_url = l.url
+      break
+    endif
+  endfor
+-%}
+<div id="bcart-{{ section.id }}">
+
+  {%- if cart.item_count == 0 -%}
+
+    <div class="bcart__empty-{{ section.id }}">
+      {%- if section.settings.empty_eyebrow != blank -%}
+        <div class="bcart__empty-eyebrow-{{ section.id }}">{{ section.settings.empty_eyebrow }}</div>
+      {%- endif -%}
+      <h1 class="bcart__empty-title-{{ section.id }}">{{ section.settings.empty_title }}</h1>
+      <a class="bcart__btn-{{ section.id }}" href="{{ section.settings.empty_button_link | default: shop_url }}">
+        {{ section.settings.empty_button_label }}
+      </a>
+    </div>
+
+  {%- else -%}
+
+    <div class="bcart__wrap-{{ section.id }}">
+
+      <div class="bcart__header-{{ section.id }}">
+        <h1 class="bcart__title-{{ section.id }}">{{ section.settings.title }}</h1>
+        <span class="bcart__count-{{ section.id }}">{{ cart.item_count }} {% if cart.item_count == 1 %}ITEM{% else %}ITEMS{% endif %}</span>
+      </div>
+
+      <form action="{{ routes.cart_url }}" method="post" novalidate id="bcart-form-{{ section.id }}">
+        <div class="bcart__items-{{ section.id }}">
+          {%- for item in cart.items -%}
+            <div class="bcart__item-{{ section.id }}" data-bcart-item data-bcart-key="{{ item.key }}">
+              <a class="bcart__item-img-{{ section.id }}" href="{{ item.url }}">
+                {%- if item.image -%}
+                  <img src="{{ item.image | image_url: width: 240 }}" alt="{{ item.title | escape }}" loading="lazy" width="120" height="120">
+                {%- endif -%}
+              </a>
+
+              <div class="bcart__item-info-{{ section.id }}">
+                <h3 class="bcart__item-title-{{ section.id }}">
+                  <a href="{{ item.url }}">{{ item.product.title }}</a>
+                </h3>
+                {%- unless item.product.has_only_default_variant -%}
+                  <div class="bcart__item-variant-{{ section.id }}">{{ item.variant.title }}</div>
+                {%- endunless -%}
+                {%- for option in item.properties -%}
+                  {%- assign property_first_char = option.first | slice: 0 -%}
+                  {%- if option.last != blank and property_first_char != '_' -%}
+                    <div class="bcart__item-variant-{{ section.id }}">{{ option.first }}: {{ option.last }}</div>
+                  {%- endif -%}
+                {%- endfor -%}
+                {%- if item.selling_plan_allocation -%}
+                  <div class="bcart__item-variant-{{ section.id }}">{{ item.selling_plan_allocation.selling_plan.name }}</div>
+                {%- endif -%}
+                <button type="button" class="bcart__item-remove-{{ section.id }}" data-bcart-remove>{{ section.settings.remove_label }}</button>
+              </div>
+
+              <div class="bcart__qty-{{ section.id }}">
+                <button type="button" data-bcart-qty-dec aria-label="Decrease">−</button>
+                <input type="number"
+                       name="updates[]"
+                       value="{{ item.quantity }}"
+                       min="0"
+                       data-bcart-qty
+                       aria-label="Quantity">
+                <button type="button" data-bcart-qty-inc aria-label="Increase">+</button>
+              </div>
+
+              <div class="bcart__item-price-{{ section.id }}">
+                {{ item.final_line_price | money_without_trailing_zeros }}
+                {%- if item.original_line_price != item.final_line_price -%}
+                  <div style="text-decoration: line-through; opacity: 0.5; font-size: 10px; margin-top: 2px;">{{ item.original_line_price | money_without_trailing_zeros }}</div>
+                {%- endif -%}
+              </div>
+            </div>
+          {%- endfor -%}
+        </div>
+
+        <div class="bcart__summary-{{ section.id }}">
+          {%- if section.settings.show_note -%}
+            <div class="bcart__note-{{ section.id }}">
+              <label for="cart-note-{{ section.id }}">{{ section.settings.note_label }}</label>
+              <textarea name="note" id="cart-note-{{ section.id }}" placeholder="{{ section.settings.note_placeholder }}">{{ cart.note }}</textarea>
+            </div>
+          {%- endif -%}
+
+          <div class="bcart__totals-{{ section.id }}">
+            {%- if cart.total_discount > 0 -%}
+              <div class="bcart__row-{{ section.id }}">
+                <span class="label">{{ section.settings.discount_label }}</span>
+                <span class="value">−{{ cart.total_discount | money_without_trailing_zeros }}</span>
+              </div>
+            {%- endif -%}
+            <div class="bcart__row-{{ section.id }} is-total">
+              <span class="label">{{ section.settings.subtotal_label }}</span>
+              <span class="value">{{ cart.total_price | money_without_trailing_zeros }}</span>
+            </div>
+            <div class="bcart__row-{{ section.id }}">
+              <span class="label" style="font-size: 10px; text-transform: none; letter-spacing: 0.04em;">{{ section.settings.tax_note }}</span>
+            </div>
+          </div>
+
+          <button type="submit" name="checkout" class="bcart__checkout-{{ section.id }}">
+            <span>{{ section.settings.checkout_label }}</span>
+            <span class="bcart__checkout__ico-{{ section.id }}">{% render 'dauze-icon', name: 'arrow-right' %}</span>
+          </button>
+          <a class="bcart__continue-{{ section.id }}" href="{{ shop_url }}">{{ section.settings.continue_label }}</a>
+        </div>
+      </form>
+
+    </div>
+
+  {%- endif -%}
+</div>
+
+<script>
+  (function () {
+    const root = document.getElementById('bcart-{{ section.id }}');
+    if (!root) return;
+    const form = root.querySelector('form');
+    if (!form) return;
+
+    function getKey(itemEl) { return itemEl.dataset.bcartKey; }
+
+    async function updateQty(key, qty) {
+      try {
+        const res = await fetch('{{ routes.cart_change_url }}.js', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: key, quantity: qty })
+        });
+        if (!res.ok) throw new Error('Cart update failed');
+        // Reload to reflect new totals + line item state
+        window.location.reload();
+      } catch (err) {
+        console.error('[bcart]', err);
+        window.location.reload();
+      }
+    }
+
+    root.querySelectorAll('[data-bcart-item]').forEach(itemEl => {
+      const key   = getKey(itemEl);
+      const input = itemEl.querySelector('[data-bcart-qty]');
+      const dec   = itemEl.querySelector('[data-bcart-qty-dec]');
+      const inc   = itemEl.querySelector('[data-bcart-qty-inc]');
+      const rm    = itemEl.querySelector('[data-bcart-remove]');
+
+      dec && dec.addEventListener('click', () => {
+        const v = Math.max(0, parseInt(input.value, 10) - 1);
+        input.value = v;
+        updateQty(key, v);
+      });
+      inc && inc.addEventListener('click', () => {
+        const v = parseInt(input.value, 10) + 1;
+        input.value = v;
+        updateQty(key, v);
+      });
+      input && input.addEventListener('change', () => {
+        const v = Math.max(0, parseInt(input.value, 10) || 0);
+        input.value = v;
+        updateQty(key, v);
+      });
+      rm && rm.addEventListener('click', () => updateQty(key, 0));
+    });
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Becane cart",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Cart titles"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Cart page title",
+      "default": "YOUR CART"
+    },
+    {
+      "type": "text",
+      "id": "subtotal_label",
+      "label": "Subtotal label",
+      "default": "SUBTOTAL"
+    },
+    {
+      "type": "text",
+      "id": "discount_label",
+      "label": "Discount label",
+      "default": "DISCOUNT"
+    },
+    {
+      "type": "text",
+      "id": "tax_note",
+      "label": "Tax/shipping note",
+      "default": "Taxes and shipping calculated at checkout"
+    },
+    {
+      "type": "text",
+      "id": "checkout_label",
+      "label": "Checkout button label",
+      "default": "CHECKOUT"
+    },
+    {
+      "type": "text",
+      "id": "continue_label",
+      "label": "Continue shopping link label",
+      "default": "Continue shopping"
+    },
+    {
+      "type": "text",
+      "id": "remove_label",
+      "label": "Remove item label",
+      "default": "REMOVE"
+    },
+    {
+      "type": "header",
+      "content": "Empty state"
+    },
+    {
+      "type": "text",
+      "id": "empty_eyebrow",
+      "label": "Eyebrow",
+      "default": "CART"
+    },
+    {
+      "type": "text",
+      "id": "empty_title",
+      "label": "Title",
+      "default": "YOUR CART IS EMPTY"
+    },
+    {
+      "type": "text",
+      "id": "empty_button_label",
+      "label": "Button label",
+      "default": "START SHOPPING"
+    },
+    {
+      "type": "url",
+      "id": "empty_button_link",
+      "label": "Button link (defaults to /collections/all)"
+    },
+    {
+      "type": "header",
+      "content": "Cart note (optional)"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_note",
+      "label": "Show order note field",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "note_label",
+      "label": "Note label",
+      "default": "ORDER NOTE"
+    },
+    {
+      "type": "text",
+      "id": "note_placeholder",
+      "label": "Note placeholder",
+      "default": "Special instructions for your order..."
+    },
+    {
+      "type": "header",
+      "content": "Colors"
+    },
+    {
+      "type": "color",
+      "id": "bg_color",
+      "label": "Background",
+      "info": "Leave empty to match the site background (Theme settings > Colors > Scheme 1), so every page shares one colour."
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Primary text",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "muted_color",
+      "label": "Muted text",
+      "default": "#8a8a8a"
+    },
+    {
+      "type": "color",
+      "id": "hairline_color",
+      "label": "Hairline / dividers",
+      "default": "#d8d8d8"
+    },
+    {
+      "type": "color",
+      "id": "accent_color",
+      "label": "Accent (link hover)",
+      "default": "#ef5000"
+    },
+    {
+      "type": "color",
+      "id": "btn_bg",
+      "label": "Button background",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "btn_fg",
+      "label": "Button text",
+      "default": "#ffffff"
+    },
+    {
+      "type": "header",
+      "content": "Typography"
+    },
+    {
+      "type": "radio",
+      "id": "font_preset",
+      "label": "Font preset",
+      "options": [
+        {
+          "value": "helvetica",
+          "label": "Match site typography (recommended)"
+        },
+        {
+          "value": "custom",
+          "label": "Custom fonts"
+        }
+      ],
+      "default": "helvetica"
+    },
+    {
+      "type": "font_picker",
+      "id": "heading_font",
+      "label": "Heading font (custom only)",
+      "default": "montserrat_n5"
+    },
+    {
+      "type": "font_picker",
+      "id": "body_font",
+      "label": "Body font (custom only)",
+      "default": "montserrat_n4"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Becane cart",
+      "category": "Cart"
+    }
+  ]
+}
+{% endschema %}

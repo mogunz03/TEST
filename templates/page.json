@@ -1,0 +1,32 @@
+{
+  "sections": {
+    "page_becane_yzxYa3": {
+      "type": "page-becane",
+      "blocks": {
+        "content": {
+          "type": "page_content",
+          "settings": {}
+        }
+      },
+      "block_order": [
+        "content"
+      ],
+      "name": "Page",
+      "settings": {
+        "eyebrow": "",
+        "title": "",
+        "show_page_title": true,
+        "text_color": "#000000",
+        "muted_color": "#8a8a8a",
+        "accent_color": "#ef5000",
+        "font_preset": "helvetica",
+        "heading_font": "sans_serif_n7",
+        "body_font": "sans_serif_n4",
+        "show_page_content": true
+      }
+    }
+  },
+  "order": [
+    "page_becane_yzxYa3"
+  ]
+}

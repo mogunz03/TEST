@@ -1,0 +1,144 @@
+{
+  "sections": {
+    "main": {
+      "type": "product-becane",
+      "settings": {},
+      "blocks": {
+        "size_chart": {
+          "type": "accordion",
+          "settings": {
+            "title": "SIZE CHART",
+            "acc_id": "size-guide",
+            "use_size_charts": true,
+            "use_product_description": false,
+            "metafield_namespace": "custom",
+            "metafield_key": "size_chart",
+            "content": ""
+          }
+        },
+        "chart_tops": {
+          "type": "size_chart",
+          "settings": {
+            "title": "TOPS",
+            "match": "tops, shirt, tee, sweater, hoodie, jacket, coat, bomber, vest, blazer, cardigan, parka, trench",
+            "table": "Size | Chest | Waist | Hips\nXS | 84-89 | 70-75 | 88-93\nS | 90-95 | 76-81 | 94-99\nM | 96-101 | 82-87 | 100-105\nL | 102-107 | 88-93 | 106-111\nXL | 108-113 | 94-99 | 112-117",
+            "notes": "<p><strong>Chest</strong> around the fullest part, arms relaxed. <strong>Waist</strong> around the narrowest part. <strong>Hips</strong> around the widest part.</p><p>Body measurements. Fit varies by style, cut and fabric: if you are between two sizes, choose the larger for a looser fit.</p>"
+          }
+        },
+        "chart_pants": {
+          "type": "size_chart",
+          "settings": {
+            "title": "PANTS",
+            "match": "pants, trouser, jean, denim, short, skirt, legging, jogger",
+            "table": "Size | Waist | Hips | Inseam\nXS | 70-75 | 88-93 | 78\nS | 76-81 | 94-99 | 79\nM | 82-87 | 100-105 | 80\nL | 88-93 | 106-111 | 81\nXL | 94-99 | 112-117 | 82",
+            "notes": "<p><strong>Waist</strong> around the narrowest part. <strong>Hips</strong> around the widest part. <strong>Inseam</strong> from the crotch to the ankle.</p><p>Body measurements. Fit varies by style, cut and fabric: if you are between two sizes, choose the larger for a looser fit.</p>"
+          }
+        },
+        "material": {
+          "type": "accordion",
+          "settings": {
+            "title": "MATERIAL",
+            "acc_id": "material",
+            "use_size_charts": false,
+            "use_product_description": false,
+            "metafield_namespace": "custom",
+            "metafield_key": "materials",
+            "content": ""
+          }
+        },
+        "shipping": {
+          "type": "accordion",
+          "settings": {
+            "title": "SHIPPING",
+            "acc_id": "shipping",
+            "use_size_charts": false,
+            "use_product_description": false,
+            "metafield_namespace": "",
+            "metafield_key": "",
+            "content": "<p>Shipping cost and delivery time are calculated at checkout, based on your address.</p><p>Full details are in our <a href=\"/policies/shipping-policy\">shipping policy</a> and <a href=\"/policies/refund-policy\">returns policy</a>.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "size_chart",
+        "material",
+        "shipping",
+        "chart_tops",
+        "chart_pants"
+      ]
+    },
+    "matches_carousel": {
+      "type": "_blocks",
+      "blocks": {
+        "ai_gen_block_562a680_9h384m": {
+          "type": "ai_gen_block_562a680",
+          "settings": {
+            "title": "Matches better with",
+            "subtitle": "",
+            "product_list": [
+              "dauze-unisex-black-pants",
+              "dauze-unisex-pratical-black-pants",
+              "dauze-unisex-winter-trench-coat",
+              "dauze-unisex-black-velvet-pants",
+              "dauze-vegan-leather-unisex-double-layer-bomber-jacket",
+              "dauze-dual-tone-patched-denim-pants",
+              "dauzexbouncingwalls",
+              "dauze-oversix",
+              "dauze-dual-toned-hooded-quilted-winter-jacket"
+            ],
+            "show_second_image_on_hover": true,
+            "pause_on_hover": true,
+            "card_width": 180,
+            "image_height": 240,
+            "section_padding": 35,
+            "title_color": "#000000",
+            "subtitle_color": "#666666",
+            "product_title_color": "#000000",
+            "product_price_color": "#000000",
+            "title_size": 12,
+            "subtitle_size": 10,
+            "product_title_size": 10,
+            "product_price_size": 10,
+            "card_border_radius": 12,
+            "speed": 60
+          },
+          "blocks": {}
+        }
+      },
+      "block_order": [
+        "ai_gen_block_562a680_9h384m"
+      ],
+      "settings": {
+        "content_direction": "column",
+        "vertical_on_mobile": true,
+        "horizontal_alignment": "flex-start",
+        "vertical_alignment": "center",
+        "align_baseline": false,
+        "horizontal_alignment_flex_direction_column": "flex-start",
+        "vertical_alignment_flex_direction_column": "center",
+        "gap": 12,
+        "section_width": "full-width",
+        "section_height": "",
+        "section_height_custom": 50,
+        "color_scheme": "scheme-2",
+        "background_media": "none",
+        "video_position": "cover",
+        "background_image_position": "cover",
+        "border": "none",
+        "border_width": 1,
+        "border_opacity": 100,
+        "border_radius": 0,
+        "toggle_overlay": false,
+        "overlay_color": "#00000026",
+        "overlay_style": "solid",
+        "gradient_direction": "to top",
+        "padding-block-start": 0,
+        "padding-block-end": 0
+      }
+    }
+  },
+  "order": [
+    "main",
+    "matches_carousel"
+  ]
+}

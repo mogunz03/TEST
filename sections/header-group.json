@@ -1,0 +1,23 @@
+{
+  "type": "header",
+  "name": "Header",
+  "sections": {
+    "dauze_header": {
+      "type": "dauze-header",
+      "settings": {
+        "menu": "main-menu",
+        "primary_count": 3,
+        "show_counts": true,
+        "logo_height": 10,
+        "show_search": true,
+        "show_account": true,
+        "label_menu": "Menu",
+        "label_cart": "Cart",
+        "display_font": "Michroma"
+      }
+    }
+  },
+  "order": [
+    "dauze_header"
+  ]
+}

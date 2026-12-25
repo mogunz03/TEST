@@ -1,0 +1,32 @@
+{
+  "sections": {
+    "main": {
+      "type": "page-becane",
+      "blocks": {
+        "content": {
+          "type": "page_content",
+          "settings": {}
+        },
+        "form": {
+          "type": "contact_form",
+          "settings": {
+            "button_label": "Send",
+            "success_message": "Thanks for contacting us. We'll get back to you as soon as possible.",
+            "show_phone": false
+          }
+        }
+      },
+      "block_order": [
+        "content",
+        "form"
+      ],
+      "settings": {
+        "show_page_title": true,
+        "show_page_content": true
+      }
+    }
+  },
+  "order": [
+    "main"
+  ]
+}

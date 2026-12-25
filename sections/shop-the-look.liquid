@@ -1,0 +1,568 @@
+{%- comment -%}
+  Shop the look: one photo with product tags (Instagram-style).
+  - Desktop (mouse): hovering a tag shows a small card (photo, name, price, sizes, Add to cart);
+    clicking the tag itself opens the product page.
+  - Touch: the first tap opens the card as a sheet above the bottom menu; the photo, name or
+    "View product" open the product page.
+  Self-contained: posts to /cart/add.js like the product page and fires 'cart:refresh' so the bag fills.
+{%- endcomment -%}
+{%- liquid
+  assign img = section.settings.image
+  assign img_m = section.settings.image_mobile | default: img
+  case section.settings.ratio
+    when 'portrait'
+      assign ratio = '4 / 5'
+    when 'tall'
+      assign ratio = '3 / 4'
+    when 'square'
+      assign ratio = '1 / 1'
+    when 'wide'
+      assign ratio = '16 / 9'
+    else
+      if img != blank
+        assign ratio = img.aspect_ratio
+      else
+        assign ratio = '4 / 5'
+      endif
+  endcase
+-%}
+
+<section
+  class="dz-look dz-look--{{ section.settings.width }}"
+  id="dz-look-{{ section.id }}"
+  data-dz-look
+  data-label-select="{{ section.settings.label_select | escape }}"
+  data-label-add="{{ section.settings.label_add | escape }}"
+  data-label-added="{{ section.settings.label_added | escape }}"
+  data-label-sold="{{ section.settings.label_sold | escape }}"
+>
+  {%- if section.settings.heading != blank -%}
+    <h2 class="dz-look__heading">{{ section.settings.heading | escape }}</h2>
+  {%- endif -%}
+
+  <div class="dz-look__frame" style="--dz-look-ratio: {{ ratio }};">
+    {%- if img != blank -%}
+      <picture>
+        {%- if section.settings.image_mobile != blank -%}
+          <source media="(max-width: 749px)" srcset="{{ img_m | image_url: width: 1000 }}">
+        {%- endif -%}
+        {{ img | image_url: width: 2400 | image_tag:
+          class: 'dz-look__img',
+          loading: 'lazy',
+          sizes: '100vw',
+          widths: '600, 900, 1200, 1600, 2000, 2400',
+          alt: img.alt
+        }}
+      </picture>
+    {%- else -%}
+      <div class="dz-look__img dz-look__img--ph" aria-hidden="true"></div>
+    {%- endif -%}
+
+    {%- for block in section.blocks -%}
+      {%- liquid
+        assign p = block.settings.product
+        if p == blank and request.design_mode == false
+          continue
+        endif
+        assign x = block.settings.x
+        assign y = block.settings.y
+        assign side = 'right'
+        if x > 55
+          assign side = 'left'
+        endif
+        assign vert = 'down'
+        if y > 55
+          assign vert = 'up'
+        endif
+
+        assign size_idx = -1
+        for opt in p.options_with_values
+          assign oname = opt.name | downcase
+          if oname contains 'size' or oname contains 'taille' or oname contains 'größe'
+            assign size_idx = forloop.index0
+            break
+          endif
+        endfor
+        assign card_id = 'dz-look-card-' | append: block.id
+      -%}
+      <div
+        class="dz-look__tag dz-look__tag--{{ side }} dz-look__tag--{{ vert }}"
+        style="left: {{ x }}%; top: {{ y }}%;"
+        data-dz-look-tag
+        {{ block.shopify_attributes }}
+      >
+        <a
+          class="dz-look__dot"
+          href="{{ p.url | default: '#' }}"
+          aria-label="{{ p.title | default: 'Product' | escape }}"
+          aria-controls="{{ card_id }}"
+          aria-expanded="false"
+          data-dz-look-dot
+        ><span class="dz-look__dot-core" aria-hidden="true"></span></a>
+
+        <div class="dz-look__card" id="{{ card_id }}" role="group" aria-label="{{ p.title | escape }}" data-dz-look-card>
+          {%- if p != blank -%}
+            <a class="dz-look__media" href="{{ p.url }}" tabindex="-1" aria-hidden="true">
+              {%- if p.featured_image != blank -%}
+                {{ p.featured_image | image_url: width: 360 | image_tag: loading: 'lazy', alt: '', width: 360, height: 450 }}
+              {%- endif -%}
+            </a>
+            <div class="dz-look__body">
+              <a class="dz-look__title" href="{{ p.url }}">{{ block.settings.label | default: p.title | escape }}</a>
+              <p class="dz-look__price">
+                {%- if p.price_varies -%}{{ p.price_min | money }}{%- else -%}{{ p.price | money }}{%- endif -%}
+                {%- if p.compare_at_price > p.price -%}<s>{{ p.compare_at_price | money }}</s>{%- endif -%}
+              </p>
+
+              {%- if p.available -%}
+                {%- if size_idx >= 0 -%}
+                  <div class="dz-look__sizes" role="radiogroup" aria-label="{{ p.options_with_values[size_idx].name | escape }}">
+                    {%- for v in p.options_with_values[size_idx].values -%}
+                      <button type="button" class="dz-look__size" role="radio" aria-checked="false" data-size="{{ v | escape }}">{{ v }}</button>
+                    {%- endfor -%}
+                  </div>
+                {%- endif -%}
+                <button
+                  type="button"
+                  class="dz-look__add"
+                  data-dz-look-add
+                  {% if size_idx >= 0 %}disabled{% endif %}
+                >
+                  {%- if size_idx >= 0 -%}{{ section.settings.label_select }}{%- else -%}{{ section.settings.label_add }}{%- endif -%}
+                </button>
+              {%- else -%}
+                <p class="dz-look__sold">{{ section.settings.label_sold }}</p>
+              {%- endif -%}
+              <p class="dz-look__msg" role="status" data-dz-look-msg hidden></p>
+              <a class="dz-look__view" href="{{ p.url }}">{{ section.settings.label_view }} {% render 'dauze-icon', name: 'arrow-right' %}</a>
+              <script type="application/json" data-dz-look-data>
+                {
+                  "sizeIndex": {{ size_idx }},
+                  "first": {{ p.selected_or_first_available_variant.options | json }},
+                  "variants": [
+                    {%- for v in p.variants -%}
+                      {"id": {{ v.id }}, "o": {{ v.options | json }}, "a": {{ v.available | json }}}{% unless forloop.last %},{% endunless %}
+                    {%- endfor -%}
+                  ]
+                }
+              </script>
+            </div>
+          {%- else -%}
+            <p class="dz-look__empty">Choose a product for this tag.</p>
+          {%- endif -%}
+          <button type="button" class="dz-look__close" aria-label="Close" data-dz-look-close>{% render 'dauze-icon', name: 'close' %}</button>
+        </div>
+      </div>
+    {%- endfor -%}
+  </div>
+</section>
+
+{% stylesheet %}
+  .dz-look {
+    --dz-look-ink: #0a0a0a;
+    --dz-look-bg: #f4f4f4;
+    padding: 0;
+    color: var(--dz-look-ink);
+  }
+  .dz-look--contained { padding-inline: 24px; }
+  .dz-look__heading {
+    margin: 0 0 12px;
+    padding-inline: 24px;
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .dz-look--contained .dz-look__heading { padding-inline: 0; }
+
+  .dz-look__frame {
+    position: relative;
+    aspect-ratio: var(--dz-look-ratio, 4 / 5);
+    background: #e9e9e9;
+  }
+  .dz-look--contained .dz-look__frame { border-radius: var(--dz-r-ctl, 6px); }
+  .dz-look__frame picture,
+  .dz-look__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .dz-look--contained .dz-look__img { border-radius: inherit; }
+  .dz-look__img--ph { background: #dcdad6; }
+
+  /* Tag: a 44px touch target around a small glass dot */
+  .dz-look__tag {
+    position: absolute;
+    width: 0;
+    height: 0;
+    z-index: 2;
+  }
+  .dz-look__tag.is-open { z-index: 5; }
+  .dz-look__dot {
+    position: absolute;
+    left: -22px;
+    top: -22px;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .dz-look__dot::before {
+    content: '';
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.55);
+    border: 1px solid rgb(255 255 255 / 0.85);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+  .dz-look__dot-core {
+    position: relative;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--dz-look-ink);
+    transition: background-color 0.2s ease;
+  }
+  .dz-look__tag.is-open .dz-look__dot-core { background: var(--dz-brand, #ef5000); }
+  @media (hover: hover) {
+    .dz-look__dot:hover .dz-look__dot-core { background: var(--dz-brand, #ef5000); }
+  }
+  .dz-look__dot:focus-visible { outline: none; }
+  .dz-look__dot:focus-visible::before { outline: 1px solid var(--dz-look-ink); outline-offset: 3px; }
+
+  /* Card: opacity fade only */
+  .dz-look__card {
+    position: absolute;
+    width: 248px;
+    display: grid;
+    grid-template-columns: 76px 1fr;
+    gap: 12px;
+    padding: 10px;
+    background: rgb(244 244 244 / 0.92);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgb(10 10 10 / 0.08);
+    border-radius: 8px;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.2s ease, visibility 0s linear 0.2s;
+  }
+  .dz-look__tag.is-open .dz-look__card {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: opacity 0.2s ease, visibility 0s;
+  }
+  .dz-look__tag--right .dz-look__card { left: 18px; }
+  .dz-look__tag--left .dz-look__card { right: 18px; }
+  .dz-look__tag--down .dz-look__card { top: -14px; }
+  .dz-look__tag--up .dz-look__card { bottom: -14px; }
+
+  .dz-look__media { display: block; aspect-ratio: 4 / 5; background: #e6e6e6; border-radius: 4px; overflow: hidden; }
+  .dz-look__media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .dz-look__body { min-width: 0; display: flex; flex-direction: column; gap: 6px; padding-right: 14px; }
+  .dz-look__title {
+    font-size: 11px;
+    line-height: 1.35;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: inherit;
+    text-decoration: none;
+  }
+  @media (hover: hover) { .dz-look__title:hover { text-decoration: underline; text-underline-offset: 2px; } }
+  .dz-look__price { margin: 0; font-size: 11px; opacity: 0.6; }
+  .dz-look__price s { margin-left: 6px; }
+
+  .dz-look__sizes { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+  .dz-look__size {
+    min-width: 30px;
+    height: 26px;
+    padding: 0 6px;
+    font: inherit;
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    color: inherit;
+    background: transparent;
+    border: 1px solid rgb(10 10 10 / 0.18);
+    border-radius: var(--dz-r-ctl, 6px);
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+  }
+  .dz-look__size[aria-checked='true'] { background: var(--dz-look-ink); border-color: var(--dz-look-ink); color: #fff; }
+  .dz-look__size[aria-disabled='true'] { opacity: 0.35; text-decoration: line-through; cursor: not-allowed; }
+  @media (hover: hover) { .dz-look__size:not([aria-disabled='true']):hover { border-color: var(--dz-look-ink); } }
+
+  .dz-look__add {
+    margin-top: 4px;
+    height: 32px;
+    padding: 0 10px;
+    font: inherit;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #fff;
+    background: var(--dz-look-ink);
+    border: 0;
+    border-radius: var(--dz-r-ctl, 6px);
+    cursor: pointer;
+    transition: background-color 0.2s ease, opacity 0.2s ease;
+  }
+  .dz-look__add:disabled { opacity: 0.4; cursor: default; }
+  @media (hover: hover) { .dz-look__add:not(:disabled):hover { background: var(--dz-brand, #ef5000); } }
+  .dz-look__add:not(:disabled):active { background: var(--dz-brand, #ef5000); }
+  .dz-look__add:focus-visible, .dz-look__size:focus-visible { outline: 1px solid var(--dz-look-ink); outline-offset: 2px; }
+
+  .dz-look__sold, .dz-look__msg, .dz-look__empty { margin: 0; font-size: 10px; letter-spacing: 0.04em; opacity: 0.6; }
+  .dz-look__msg[hidden] { display: none; }
+  .dz-look__view {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: inherit;
+    text-decoration: none;
+    opacity: 0.6;
+    transition: opacity 0.2s ease;
+  }
+  .dz-look__view .dz-ico { width: 12px; height: 12px; }
+  @media (hover: hover) { .dz-look__view:hover { opacity: 1; } }
+
+  .dz-look__close {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 28px;
+    height: 28px;
+    display: none;
+    place-items: center;
+    padding: 0;
+    color: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+  .dz-look__close .dz-ico { width: 14px; height: 14px; }
+
+  /* Touch devices and small screens: the card becomes a sheet above the bottom menu */
+  @media (hover: none), (max-width: 749px) {
+    .dz-look__close { display: grid; }
+    .dz-look__card {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      top: auto;
+      bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+      width: auto;
+      max-width: 420px;
+      margin-inline: auto;
+      grid-template-columns: 96px 1fr;
+      z-index: 950;
+    }
+    .dz-look__tag--right .dz-look__card,
+    .dz-look__tag--left .dz-look__card { left: 12px; right: 12px; }
+    .dz-look__tag--down .dz-look__card,
+    .dz-look__tag--up .dz-look__card { top: auto; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+    .dz-look__body { padding-right: 24px; }
+    .dz-look__size { height: 32px; min-width: 36px; font-size: 11px; }
+    .dz-look__add { height: 38px; }
+  }
+{% endstylesheet %}
+
+<script>
+  (function () {
+    var root = document.getElementById('dz-look-{{ section.id }}');
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = '1';
+
+    var canHover = window.matchMedia('(hover: hover) and (min-width: 750px)');
+    var openTag = null;
+    var closeTimer = null;
+
+    function open(tag) {
+      clearTimeout(closeTimer);
+      if (openTag && openTag !== tag) close(openTag);
+      openTag = tag;
+      tag.classList.add('is-open');
+      tag.querySelector('[data-dz-look-dot]').setAttribute('aria-expanded', 'true');
+    }
+    function close(tag) {
+      if (!tag) return;
+      tag.classList.remove('is-open');
+      tag.querySelector('[data-dz-look-dot]').setAttribute('aria-expanded', 'false');
+      if (openTag === tag) openTag = null;
+    }
+    function closeSoon(tag) {
+      clearTimeout(closeTimer);
+      closeTimer = setTimeout(function () { close(tag); }, 220);
+    }
+
+    root.querySelectorAll('[data-dz-look-tag]').forEach(function (tag) {
+      var dot = tag.querySelector('[data-dz-look-dot]');
+      var card = tag.querySelector('[data-dz-look-card]');
+
+      tag.addEventListener('mouseenter', function () { if (canHover.matches) open(tag); });
+      tag.addEventListener('mouseleave', function () { if (canHover.matches) closeSoon(tag); });
+      dot.addEventListener('focus', function () { if (canHover.matches) open(tag); });
+
+      // Mouse: clicking the tag goes to the product page (the link's default).
+      // Touch: the first tap opens the card instead.
+      dot.addEventListener('click', function (e) {
+        if (canHover.matches && dot.getAttribute('href') !== '#') return;
+        e.preventDefault();
+        if (tag.classList.contains('is-open')) close(tag); else open(tag);
+      });
+
+      var closeBtn = tag.querySelector('[data-dz-look-close]');
+      if (closeBtn) closeBtn.addEventListener('click', function () { close(tag); dot.focus({ preventScroll: true }); });
+
+      var dataEl = tag.querySelector('[data-dz-look-data]');
+      if (!dataEl) return;
+      var data;
+      try { data = JSON.parse(dataEl.textContent); } catch (err) { return; }
+
+      var addBtn = tag.querySelector('[data-dz-look-add]');
+      var msg = tag.querySelector('[data-dz-look-msg]');
+      var sizeBtns = tag.querySelectorAll('.dz-look__size');
+      var chosen = data.sizeIndex < 0 ? null : undefined;
+
+      function variantFor(size) {
+        var want = data.first.slice();
+        if (data.sizeIndex >= 0) want[data.sizeIndex] = size;
+        var exact = data.variants.find(function (v) { return v.o.every(function (o, i) { return o === want[i]; }); });
+        if (exact && exact.a) return exact;
+        // Fall back to any available variant in that size (e.g. another colour).
+        return data.variants.find(function (v) { return v.a && (data.sizeIndex < 0 || v.o[data.sizeIndex] === size); }) || exact;
+      }
+
+      sizeBtns.forEach(function (b) {
+        var v = variantFor(b.dataset.size);
+        if (!v || !v.a) b.setAttribute('aria-disabled', 'true');
+        b.addEventListener('click', function () {
+          if (b.getAttribute('aria-disabled') === 'true') return;
+          sizeBtns.forEach(function (o) { o.setAttribute('aria-checked', o === b ? 'true' : 'false'); });
+          chosen = b.dataset.size;
+          addBtn.disabled = false;
+          addBtn.textContent = root.dataset.labelAdd;
+          msg.hidden = true;
+        });
+      });
+
+      if (!addBtn) return;
+      addBtn.addEventListener('click', function () {
+        if (chosen === undefined) return;
+        var v = data.sizeIndex < 0
+          ? (data.variants.find(function (x) { return x.a; }) || data.variants[0])
+          : variantFor(chosen);
+        if (!v || !v.a) { msg.textContent = root.dataset.labelSold; msg.hidden = false; return; }
+        addBtn.disabled = true;
+        fetch((window.Shopify && Shopify.routes && Shopify.routes.root || '/') + 'cart/add.js', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ items: [{ id: v.id, quantity: 1 }] })
+        })
+          .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+          .then(function (res) {
+            if (!res.ok) throw new Error(res.j.description || res.j.message || 'Could not add to cart');
+            addBtn.textContent = root.dataset.labelAdded;
+            document.dispatchEvent(new CustomEvent('cart:refresh'));
+            setTimeout(function () {
+              addBtn.disabled = false;
+              addBtn.textContent = root.dataset.labelAdd;
+            }, 1400);
+          })
+          .catch(function (err) {
+            msg.textContent = err.message;
+            msg.hidden = false;
+            addBtn.disabled = false;
+          });
+      });
+    });
+
+    document.addEventListener('click', function (e) {
+      if (openTag && !openTag.contains(e.target)) close(openTag);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && openTag) {
+        var d = openTag.querySelector('[data-dz-look-dot]');
+        close(openTag);
+        d.focus({ preventScroll: true });
+      }
+    });
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Shop the look",
+  "tag": "div",
+  "class": "section-shop-the-look",
+  "disabled_on": { "groups": ["header", "footer"] },
+  "max_blocks": 8,
+  "settings": [
+    { "type": "image_picker", "id": "image", "label": "Photo" },
+    { "type": "image_picker", "id": "image_mobile", "label": "Phone photo (optional)", "info": "Keep the same framing as the main photo, or the tags will be in the wrong place on phones." },
+    {
+      "type": "select",
+      "id": "ratio",
+      "label": "Shape",
+      "options": [
+        { "value": "auto", "label": "Same as photo" },
+        { "value": "portrait", "label": "Portrait 4:5" },
+        { "value": "tall", "label": "Portrait 3:4" },
+        { "value": "square", "label": "Square" },
+        { "value": "wide", "label": "Wide 16:9" }
+      ],
+      "default": "auto",
+      "info": "With 'Same as photo' the tags stay exactly where you place them. Other shapes crop the photo."
+    },
+    {
+      "type": "select",
+      "id": "width",
+      "label": "Width",
+      "options": [
+        { "value": "full", "label": "Full width" },
+        { "value": "contained", "label": "With margins" }
+      ],
+      "default": "full"
+    },
+    { "type": "text", "id": "heading", "label": "Heading (optional)" },
+    { "type": "header", "content": "Labels" },
+    { "type": "text", "id": "label_select", "label": "Before a size is picked", "default": "Select a size" },
+    { "type": "text", "id": "label_add", "label": "Add button", "default": "Add to cart" },
+    { "type": "text", "id": "label_added", "label": "After adding", "default": "Added" },
+    { "type": "text", "id": "label_sold", "label": "Sold out", "default": "Sold out" },
+    { "type": "text", "id": "label_view", "label": "Link to product", "default": "View product" }
+  ],
+  "blocks": [
+    {
+      "type": "tag",
+      "name": "Product tag",
+      "settings": [
+        { "type": "product", "id": "product", "label": "Product" },
+        { "type": "range", "id": "x", "label": "Left ↔ right", "min": 0, "max": 100, "step": 1, "unit": "%", "default": 50 },
+        { "type": "range", "id": "y", "label": "Top ↕ bottom", "min": 0, "max": 100, "step": 1, "unit": "%", "default": 50 },
+        { "type": "text", "id": "label", "label": "Name on the card (optional)", "info": "Leave empty to use the product name." }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Shop the look",
+      "blocks": [
+        { "type": "tag", "settings": { "x": 45, "y": 35 } },
+        { "type": "tag", "settings": { "x": 55, "y": 70 } }
+      ]
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,353 @@
+{%- comment -%}
+  DAUZE header (structure rebuild, step 2), as a native Shopify section in the Header group:
+  edit it in Customize > Header (menu, logo, how many links sit in the bar, counts, labels).
+  Fixed at the top-left: a white block of two bars.
+    Line 1: logo
+    Line 2: the first N menu links (with live counts) · MENU · CART 00
+  MENU drops further bars below: the remaining menu links, search, account, currency.
+{%- endcomment -%}
+{%- liquid
+  assign menu = section.settings.menu
+  if menu == blank
+    assign menu = linklists['main-menu']
+  endif
+  assign primary_max = section.settings.primary_count
+  assign show_counts = section.settings.show_counts
+
+  assign logo_obj = section.settings.logo | default: settings.logo
+  if logo_obj == blank
+    assign logo_obj = shop.brand.logo
+  endif
+  assign logo_src = ''
+  if logo_obj != blank
+    if logo_obj.src
+      assign logo_src = logo_obj | image_url: width: 400
+    else
+      assign logo_str = logo_obj | append: ''
+      if logo_str contains '//'
+        assign logo_src = logo_str
+      else
+        assign logo_src = logo_str | file_url
+      endif
+    endif
+  endif
+
+  assign cart_n = cart.item_count
+  if cart_n < 10
+    assign cart_label = '0' | append: cart_n
+  else
+    assign cart_label = cart_n | append: ''
+  endif
+-%}
+
+{%- assign display_font = section.settings.display_font | strip -%}
+{%- if display_font != blank -%}
+  {%- assign df_url = display_font | replace: ' ', '+' -%}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family={{ df_url }}&display=swap">
+  <style>
+    /* The euro sign in wide display faces such as Michroma looks like a zero (EUR 499 read as 0499).
+       This face covers only the euro sign, from a standard system font, so prices stay readable. */
+    @font-face { font-family: 'DZ Euro'; src: local('Helvetica Neue'), local('HelveticaNeue'), local('Helvetica'), local('Arial'), local('Roboto'), local('Segoe UI'); unicode-range: U+20AC; }
+    :root { --dz-font-display-custom: 'DZ Euro', '{{ display_font | escape }}', var(--dz-font); }
+  </style>
+{%- endif -%}
+<header class="dzh" data-dzh>
+  <div class="dzh__block">
+    <div class="dzh__line dzh__line--logo">
+      <a class="dzh__logo" href="{{ routes.root_url }}" aria-label="{{ shop.name | escape }}">
+        {%- if logo_src != '' -%}
+          <img src="{{ logo_src }}" alt="{{ shop.name | escape }}" width="120" height="20" style="height: {{ section.settings.logo_height }}px;">
+        {%- else -%}
+          <span>{{ shop.name }}</span>
+        {%- endif -%}
+      </a>
+    </div>
+
+    <nav class="dzh__line dzh__line--nav" aria-label="Main">
+      {%- assign shown = 0 -%}
+      {%- for link in menu.links -%}
+        {%- if link.url == routes.root_url or shown >= primary_max -%}{%- continue -%}{%- endif -%}
+        {%- liquid
+          assign shown = shown | plus: 1
+          assign count = ''
+          case link.type
+            when 'catalog_link'
+              assign count = collections.all.products_count
+            when 'collection_link'
+              assign count = link.object.products_count
+            when 'collections_link'
+              assign count = collections.size
+          endcase
+          if link.links.size > 0
+            assign count = link.links.size
+          endif
+          if count != ''
+            if count == 0
+              assign count = section.settings.label_soon | default: 'Soon'
+            elsif count < 10
+              assign count = '0' | append: count
+            endif
+          endif
+          assign t = link.title
+          if t == 'Feed'
+            assign t = 'Gallery'
+          endif
+        -%}
+        <a class="dzh__item{% if shown > 2 %} dzh__item--extra{% endif %}{% if link.active or link.child_active %} is-active{% endif %}" href="{% render 'dauze-link', link: link %}">
+          {{- t -}}{%- if show_counts and count != '' -%}<span class="dz-count">{{ count }}</span>{%- endif -%}
+        </a>
+      {%- endfor -%}
+      <span class="dzh__spacer"></span>
+      <button class="dzh__item dz-mode" type="button" data-dz-theme-toggle aria-label="Dark mode" title="Dark mode"><span class="dz-mode__dot" aria-hidden="true"></span></button>
+      <button class="dzh__item" type="button" aria-expanded="false" aria-controls="dzh-menu" data-dzh-menu-btn>{{ section.settings.label_menu | default: 'Menu' }}</button>
+      <a class="dzh__item" href="{{ routes.cart_url }}" data-dzh-cart>{{ section.settings.label_cart | default: 'Cart' }}{%- if show_counts -%}<span class="dz-count" data-dzh-cart-count>{{ cart_label }}</span>{%- endif -%}</a>
+    </nav>
+
+    <div class="dzh__menu" id="dzh-menu" data-dzh-menu hidden>
+      {%- assign shown = 0 -%}
+      {%- for link in menu.links -%}
+        {%- liquid
+          assign is_primary = false
+          if link.url != routes.root_url and shown < primary_max
+            assign shown = shown | plus: 1
+            assign is_primary = true
+          endif
+          assign t = link.title
+          if t == 'Feed'
+            assign t = 'Gallery'
+          endif
+        -%}
+        {%- if link.url == routes.root_url -%}{%- continue -%}{%- endif -%}{%- comment -%} the logo already goes home {%- endcomment -%}
+        {%- if is_primary and link.links.size == 0 -%}
+          {%- comment -%} bar links after the 2nd don't fit on phones: there they move into this dropdown {%- endcomment -%}
+          {%- if shown > 2 -%}
+            <a class="dzh__line dzh__menu-item dzh__menu-item--mob" href="{% render 'dauze-link', link: link %}">{{ t }}</a>
+          {%- endif -%}
+          {%- continue -%}
+        {%- endif -%}
+        {%- if link.links.size > 0 -%}
+          {%- for child in link.links -%}
+            {%- assign ct = child.title -%}
+            {%- if ct == 'Feed' -%}{%- assign ct = 'Gallery' -%}{%- endif -%}
+            <a class="dzh__line dzh__menu-item" href="{% render 'dauze-link', link: child %}">
+              <span class="dzh__menu-parent">{{ t }}</span>{{ ct }}
+            </a>
+          {%- endfor -%}
+        {%- else -%}
+          <a class="dzh__line dzh__menu-item" href="{% render 'dauze-link', link: link %}">{{ t }}</a>
+        {%- endif -%}
+      {%- endfor -%}
+
+      {%- if section.settings.show_search -%}
+      <form class="dzh__line dzh__search" action="{{ routes.search_url }}" method="get" role="search">
+        <label class="dzh__sr" for="dzh-q">Search</label>
+        <input id="dzh-q" type="search" name="q" placeholder="Search" autocomplete="off">
+        <input type="hidden" name="options[prefix]" value="last">
+        <button type="submit" aria-label="Search">{% render 'dauze-icon', name: 'arrow-right' %}</button>
+      </form>
+      {%- endif -%}
+
+      {%- if section.settings.show_account and shop.customer_accounts_enabled -%}
+        <a class="dzh__line dzh__menu-item" href="{{ routes.account_url }}">Account</a>
+      {%- endif -%}
+
+      <button class="dzh__line dzh__menu-item dz-mode dz-mode--text dzh__mode-row" type="button" data-dz-theme-toggle><span class="dz-mode__dot" aria-hidden="true"></span><span class="dz-mode__on">Light mode</span><span class="dz-mode__off">Dark mode</span></button>
+
+      {%- if localization.available_currencies.size > 1 -%}
+        {%- form 'localization', class: 'dzh__line dzh__currency' -%}
+          <label for="dzh-cur">Currency</label>
+          <select id="dzh-cur" name="currency_code" onchange="this.form.submit()">
+            {%- for c in localization.available_currencies -%}
+              <option value="{{ c.iso_code }}"{% if c.iso_code == localization.country.currency.iso_code %} selected{% endif %}>{{ c.iso_code }}</option>
+            {%- endfor -%}
+          </select>
+        {%- endform -%}
+      {%- endif -%}
+    </div>
+  </div>
+</header>
+
+{% style %}
+  .dzh {
+    --dzh-w: calc(var(--dz-grid-col) * 3 + var(--dz-grid-gutter) * 3);
+    position: fixed;
+    z-index: 2000;
+    top: var(--dz-inset);
+    left: var(--dz-inset);
+    /* at least 3 grid columns wide, wider if the menu labels need it (never wraps onto two lines) */
+    width: max-content;
+    min-width: max(var(--dzh-w), 300px);
+    max-width: calc(100vw - 2 * var(--dz-inset));
+    color: var(--dz-ink);
+    font-size: 10px;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .dzh__block {
+    background: var(--dz-bar);
+    -webkit-backdrop-filter: var(--dz-glass-blur);
+    backdrop-filter: var(--dz-glass-blur);
+    border-radius: var(--dz-r-ctl);
+  }
+  .dzh__line {
+    display: flex;
+    align-items: center;
+    gap: var(--dz-gap-s);
+    min-height: var(--dz-bar-h);
+    padding: 0 var(--dz-gap);
+    box-sizing: border-box;
+  }
+  .dzh__line + .dzh__line,
+  .dzh__menu > .dzh__line { border-top: var(--dz-border) solid var(--dz-divider); }
+  .dzh__line--logo { height: 30px; }
+  .dzh__logo { display: inline-flex; align-items: center; color: inherit; text-decoration: none; }
+  .dzh__logo img { height: 10px; width: auto; max-width: 100%; display: block; }
+  .dzh__logo span { font-size: 12px; letter-spacing: 0.1em; }
+
+  .dzh__item {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    padding: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.3s ease;
+  }
+  .dzh__item .dz-count { margin-left: 0; }
+  .dzh__line--nav { gap: 14px; }
+  .dzh__item.is-active, .dzh__item[aria-expanded='true'] { color: var(--dz-grey); }
+  .dzh__spacer { flex: 1; }
+  .dzh__mode-row { display: none; width: 100%; justify-content: flex-start; }
+
+  .dzh__menu[hidden] { display: none; }
+  .dzh__menu-item {
+    color: inherit;
+    text-decoration: none;
+    transition: color 0.3s ease;
+  }
+  .dzh__menu-parent { color: var(--dz-grey); margin-right: 6px; }
+  @media (hover: hover) {
+    .dzh__item:hover, .dzh__menu-item:hover { color: var(--dz-hover); }
+  }
+  .dzh__item:focus-visible, .dzh__menu-item:focus-visible, .dzh__search input:focus-visible {
+    outline: 1px solid var(--dz-ink);
+    outline-offset: 2px;
+  }
+
+  .dzh__search input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    font: inherit;
+    font-size: 11px;
+    letter-spacing: inherit;
+    text-transform: uppercase;
+    color: inherit;
+    background: none;
+    border: 0;
+    outline: none;
+  }
+  @media (max-width: 749px) { .dzh__search input { font-size: 16px; } }   /* 16px stops iPhone zooming in */
+  .dzh__search input::placeholder { color: var(--dz-grey); }
+  .dzh__search button { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; color: inherit; background: none; border: 0; cursor: pointer; }
+  .dzh__search .dz-ico { width: 14px; height: 14px; }
+  .dzh__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+  .dzh__menu-item--mob { display: none; }
+  .dzh__currency { justify-content: space-between; margin: 0; }
+  .dzh__currency select { font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+
+  /* Space the page content clear of the header (home keeps full-bleed media under it). */
+  :root { --dz-header-bottom: calc(var(--dz-inset) + 30px + var(--dz-bar-h)); --dz-frame-top: calc(var(--dz-header-bottom) + 20px); }
+  [class^='bcn-left-'] { top: calc(var(--dz-header-bottom) + 16px) !important; }
+
+  @media (max-width: 749px) {
+    .dzh {
+      left: var(--dz-inset);
+      right: var(--dz-inset);
+      width: auto;
+      min-width: 0;
+      max-width: none;
+    }
+    /* phones: if the labels are longer than the screen, the bar scrolls sideways instead of wrapping */
+    .dzh__line--nav { overflow-x: auto; scrollbar-width: none; }
+    .dzh__line--nav::-webkit-scrollbar { display: none; }
+    .dzh__item--extra { display: none; }
+    .dzh__menu-item--mob { display: flex; }
+    .dzh { font-size: 9.5px; }
+    .dzh__line--logo { height: var(--dz-bar-h); }
+    .dzh__line--nav { gap: 12px; }
+    .dzh__menu-item, .dzh__search, .dzh__currency { min-height: 40px; }   /* finger-sized rows */
+    /* Phones: the bar is full, so the dark-mode switch moves into the dropdown */
+    .dzh__line--nav .dz-mode { display: none; }
+    .dzh__mode-row { display: flex; }
+  }
+{% endstyle %}
+
+<script>
+  (function () {
+    var h = document.querySelector('[data-dzh]');
+    if (!h || h.dataset.ready) return;
+    h.dataset.ready = '1';
+    var btn = h.querySelector('[data-dzh-menu-btn]');
+    var menu = h.querySelector('[data-dzh-menu]');
+    var countEl = h.querySelector('[data-dzh-cart-count]');
+
+    function setOpen(open) {
+      menu.hidden = !open;
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    btn.addEventListener('click', function () { setOpen(menu.hidden); });
+    document.addEventListener('click', function (e) { if (!menu.hidden && !h.contains(e.target)) setOpen(false); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !menu.hidden) { setOpen(false); btn.focus(); }
+    });
+
+    function pad(n) { return n < 10 ? '0' + n : String(n); }
+    function refresh() {
+      fetch((window.Shopify && Shopify.routes && Shopify.routes.root || '/') + 'cart.js', { headers: { Accept: 'application/json' } })
+        .then(function (r) { return r.json(); })
+        .then(function (c) { if (countEl) countEl.textContent = pad(c.item_count || 0); })
+        .catch(function () {});
+    }
+    document.addEventListener('cart:refresh', refresh);
+    document.addEventListener('cart:update', refresh);
+    window.addEventListener('pageshow', function (e) { if (e.persisted) refresh(); });
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "DAUZE header",
+  "tag": "div",
+  "class": "section-dauze-header",
+  "enabled_on": { "groups": ["header"] },
+  "settings": [
+    { "type": "link_list", "id": "menu", "label": "Menu", "default": "main-menu" },
+    { "type": "range", "id": "primary_count", "label": "Links shown in the bar", "info": "The first links of the menu sit next to MENU; the rest open in the dropdown. The Home link is never shown (the logo goes home).", "min": 0, "max": 4, "step": 1, "default": 2 },
+    { "type": "checkbox", "id": "show_counts", "label": "Show counts (SHOP 27, CART 03)", "default": true },
+    { "type": "text", "id": "label_soon", "label": "Label for an empty collection", "default": "Soon", "info": "Shown instead of 00 next to a collection that has no products yet (e.g. CHAPTER 02 SOON)." },
+    { "type": "text", "id": "display_font", "label": "Display font", "default": "Michroma", "info": "A Google Fonts family name, used for the menu, labels, buttons, titles and the manifesto (e.g. Michroma, Syncopate, Krona One). Leave empty to use the body font from Theme settings > Typography." },
+    { "type": "header", "content": "Logo" },
+    { "type": "image_picker", "id": "logo", "label": "Logo", "info": "Empty: uses the logo from Theme settings, or the store name." },
+    { "type": "range", "id": "logo_height", "label": "Logo height", "min": 8, "max": 24, "step": 1, "unit": "px", "default": 10 },
+    { "type": "header", "content": "Dropdown" },
+    { "type": "checkbox", "id": "show_search", "label": "Show search", "default": true },
+    { "type": "checkbox", "id": "show_account", "label": "Show account", "default": true },
+    { "type": "header", "content": "Labels" },
+    { "type": "text", "id": "label_menu", "label": "Menu button", "default": "Menu" },
+    { "type": "text", "id": "label_cart", "label": "Cart button", "default": "Cart" }
+  ],
+  "presets": [{ "name": "DAUZE header" }]
+}
+{% endschema %}

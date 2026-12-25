@@ -1,0 +1,566 @@
+{% doc %}
+  @prompt
+    I need to implement a continuous scrolling marquee carousel for product recommendations. Since I can't create new files, perform these direct file edits to resolve syntax and theme-check errors:
+    
+    ### 1. MODIFY sections/product-recommendations.liquid
+    
+    A. **Replace the Product Card Loop:** Find the existing `{% for product in products ... %}` loop and entirely replace its content with this code. This fixes the `theme-checkCaptureOnContentForBlock` error by using a direct render call:
+    
+    [START LOOP REPLACEMENT]
+    {% for product in products limit: section.settings.max_products %}
+      {% capture product_card_html %}
+        <div class="resource-list__item">
+          {% render 'product-card', product: product, section_id: section.id %} 
+        </div>
+      {% endcapture %}
+      
+      {% liquid
+        assign slides = slides | append: product_card_html | append: ''
+        assign list_items = list_items | append: product_card_html
+      %}
+    {% endfor %}
+    [END LOOP REPLACEMENT]
+    
+    B. **Add Marquee CSS:** Add this CSS to the bottom of the `{% stylesheet %}` block:
+    
+    [START MARQUEE CSS]
+      /* --- MARQUEE CSS --- */
+      @keyframes scroll-left {
+        0% { transform: translateX(0); }
+        100% { transform: translateX(-50%); } 
+      }
+    
+      .resource-list.resource-list__carousel {
+        overflow: hidden;
+        width: 100%;
+        display: block; 
+      }
+    
+      .resource-list__carousel :is(.carousel__slide-list, .slider__slide-list) { 
+        display: flex;
+        white-space: nowrap; 
+        animation: scroll-left 60s linear infinite; 
+        width: 200%; 
+        will-change: transform;
+        padding: 0 !important; 
+        margin: 0 !important;
+      }
+    
+      .resource-list__carousel:hover :is(.carousel__slide-list, .slider__slide-list) {
+        animation-play-state: paused;
+      }
+      
+      .resource-list__slide {
+        flex-shrink: 0;
+      }
+    [END MARQUEE CSS]
+    
+    C. **Delete Schema Block:** In the `{% schema %}` block, locate the `"presets"` array. **Delete the entire block definition** named `"static-product-card"`.
+    
+    ### 2. MODIFY snippets/resource-list-carousel.liquid
+    
+    **Replace the enti, no shadows in the product cards, /* --- PRODUCT CARD SECOND IMAGE ON HOVER --- */
+    
+    .product-card-gallery {
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .product-card-gallery img {
+      transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
+    }
+    
+    /* Hide the second image by default */
+    .product-card-gallery .secondary-image {
+      position: absolute;
+      top: 0;
+      left: 0;
+      opacity: 0;
+      z-index: 2; /* Ensure it's above the primary image */
+    }
+    
+    /* When hovering over the item, hide the primary an
+
+{% enddoc %}
+{% assign ai_gen_id = block.id | replace: '_', '' | downcase %}
+{%- liquid
+  comment
+    Seamless loop + speed in pixels per second.
+    The track holds the product list twice and slides left by exactly ONE list
+    (n cards + n gaps), so the second copy lands where the first started: no jump.
+    (The old version slid by 50% of a box that was hard-coded to 200% of the page width,
+    which only lined up by accident, and its "speed" was a duration in seconds, so a
+    bigger number meant slower.) Duration = distance / speed.
+  endcomment
+  assign gap = 20
+  assign n = block.settings.product_list.size
+  assign speed = block.settings.speed | at_least: 5
+  assign set_w = block.settings.card_width | plus: gap | times: n
+  assign set_w_m = block.settings.card_width | times: 0.8 | plus: gap | times: n
+  assign dur = set_w | times: 1.0 | divided_by: speed | round: 1
+  assign dur_m = set_w_m | times: 1.0 | divided_by: speed | round: 1
+-%}
+
+{% style %}
+  .ai-marquee-carousel-{{ ai_gen_id }} {
+    width: 100%;
+    overflow: hidden;
+    background-color: {{ block.settings.background_color | default: 'transparent' }};
+    padding: {{ block.settings.section_padding }}px 0;
+  }
+
+  .ai-marquee-carousel__header-{{ ai_gen_id }} {
+    text-align: center;
+    margin-bottom: 30px;
+    padding: 0 20px;
+  }
+
+  .ai-marquee-carousel__title-{{ ai_gen_id }} {
+    font-size: {{ block.settings.title_size }}px;
+    color: {{ block.settings.title_color }};
+    margin: 0 0 10px;
+  }
+
+  .ai-marquee-carousel__subtitle-{{ ai_gen_id }} {
+    font-size: {{ block.settings.subtitle_size }}px;
+    color: {{ block.settings.subtitle_color }};
+    margin: 0;
+  }
+
+  .ai-marquee-carousel__track-{{ ai_gen_id }} {
+    --ai-set-w: {{ set_w }}px;
+    display: flex;
+    width: max-content;
+    animation: ai-marquee-scroll-{{ ai_gen_id }} {{ dur }}s linear infinite;
+    gap: {{ gap }}px;
+  }
+
+  {% if block.settings.pause_on_hover %}
+    .ai-marquee-carousel__track-{{ ai_gen_id }}:hover {
+      animation-play-state: paused;
+    }
+  {% endif %}
+
+  .ai-marquee-carousel__item-{{ ai_gen_id }} {
+    flex: 0 0 {{ block.settings.card_width }}px;
+    background-color: {{ block.settings.card_background | default: 'transparent' }};
+    border-radius: {{ block.settings.card_border_radius }}px;
+    overflow: hidden;
+    box-shadow: none;
+    display: block;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .ai-marquee-carousel__image-{{ ai_gen_id }} {
+    width: 100%;
+    height: {{ block.settings.image_height }}px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .ai-marquee-carousel__image-{{ ai_gen_id }} img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: opacity 0.3s ease-in-out; /* fade only */
+  }
+
+  .ai-marquee-carousel__primary-image-{{ ai_gen_id }} {
+    position: relative;
+    z-index: 1;
+  }
+
+  .ai-marquee-carousel__secondary-image-{{ ai_gen_id }} {
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0;
+    z-index: 2;
+  }
+
+  {% if block.settings.show_second_image_on_hover %}
+    .ai-marquee-carousel__item-{{ ai_gen_id }}:hover .ai-marquee-carousel__primary-image-{{ ai_gen_id }} {
+      opacity: 0;
+    }
+
+    .ai-marquee-carousel__item-{{ ai_gen_id }}:hover .ai-marquee-carousel__secondary-image-{{ ai_gen_id }} {
+      opacity: 1;
+    }
+  {% endif %}
+
+  .ai-marquee-carousel__image-placeholder-{{ ai_gen_id }} {
+    width: 100%;
+    height: 100%;
+    background-color: #f4f4f4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ai-marquee-carousel__image-placeholder-{{ ai_gen_id }} svg {
+    width: 50%;
+    height: 50%;
+    opacity: 0.3;
+  }
+
+  .ai-marquee-carousel__content-{{ ai_gen_id }} {
+    padding: 15px;
+  }
+
+  .ai-marquee-carousel__product-title-{{ ai_gen_id }} {
+    font-size: {{ block.settings.product_title_size }}px;
+    color: {{ block.settings.product_title_color }};
+    margin: 0 0 8px;
+    font-weight: 600;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .ai-marquee-carousel__product-price-{{ ai_gen_id }} {
+    font-size: {{ block.settings.product_price_size }}px;
+    color: {{ block.settings.product_price_color }};
+    font-weight: 700;
+    margin: 0;
+  }
+
+  .ai-marquee-carousel__empty-state-{{ ai_gen_id }} {
+    text-align: center;
+    padding: 60px 20px;
+    color: #666;
+  }
+
+  .ai-marquee-carousel__empty-state-{{ ai_gen_id }} h3 {
+    margin: 0 0 10px;
+    font-size: 18px;
+  }
+
+  .ai-marquee-carousel__empty-state-{{ ai_gen_id }} p {
+    margin: 0;
+    font-size: 14px;
+  }
+
+  @keyframes ai-marquee-scroll-{{ ai_gen_id }} {
+    0% {
+      transform: translateX(0);
+    }
+    100% {
+      transform: translateX(calc(-1 * var(--ai-set-w)));
+    }
+  }
+
+  @media screen and (max-width: 749px) {
+    .ai-marquee-carousel__item-{{ ai_gen_id }} {
+      flex: 0 0 {{ block.settings.card_width | times: 0.8 }}px;
+    }
+
+    .ai-marquee-carousel__title-{{ ai_gen_id }} {
+      font-size: {{ block.settings.title_size | times: 0.8 }}px;
+    }
+
+    .ai-marquee-carousel__track-{{ ai_gen_id }} {
+      --ai-set-w: {{ set_w_m }}px;
+      animation-duration: {{ dur_m }}s;
+    }
+  }
+
+  /* visitors who asked for reduced motion get a still strip they can scroll sideways */
+  @media (prefers-reduced-motion: reduce) {
+    .ai-marquee-carousel__track-{{ ai_gen_id }} { animation: none; }
+    .ai-marquee-carousel-{{ ai_gen_id }} { overflow-x: auto; }
+  }
+{% endstyle %}
+
+<div class="ai-marquee-carousel-{{ ai_gen_id }}" {{ block.shopify_attributes }}>
+  {% if block.settings.title != blank or block.settings.subtitle != blank %}
+    <div class="ai-marquee-carousel__header-{{ ai_gen_id }}">
+      {% if block.settings.title != blank %}
+        <h2 class="ai-marquee-carousel__title-{{ ai_gen_id }}">{{ block.settings.title }}</h2>
+      {% endif %}
+      {% if block.settings.subtitle != blank %}
+        <p class="ai-marquee-carousel__subtitle-{{ ai_gen_id }}">{{ block.settings.subtitle }}</p>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  {% if block.settings.product_list != blank %}
+    <div class="ai-marquee-carousel__track-{{ ai_gen_id }}">
+      {% for product in block.settings.product_list %}
+        <a class="ai-marquee-carousel__item-{{ ai_gen_id }}" href="{{ product.url }}">
+          <div class="ai-marquee-carousel__image-{{ ai_gen_id }}">
+            {% if product.featured_image %}
+              <img
+                src="{{ product.featured_image | image_url: width: 400 }}"
+                alt="{{ product.featured_image.alt | escape }}"
+                loading="lazy"
+                width="400"
+                height="{{ block.settings.image_height }}"
+                class="ai-marquee-carousel__primary-image-{{ ai_gen_id }}"
+              >
+              {% if block.settings.show_second_image_on_hover and product.images[1] %}
+                <img
+                  src="{{ product.images[1] | image_url: width: 400 }}"
+                  alt="{{ product.images[1].alt | escape }}"
+                  loading="lazy"
+                  width="400"
+                  height="{{ block.settings.image_height }}"
+                  class="ai-marquee-carousel__secondary-image-{{ ai_gen_id }}"
+                >
+              {% endif %}
+            {% else %}
+              <div class="ai-marquee-carousel__image-placeholder-{{ ai_gen_id }}">
+                {{ 'product-1' | placeholder_svg_tag }}
+              </div>
+            {% endif %}
+          </div>
+          <div class="ai-marquee-carousel__content-{{ ai_gen_id }}">
+            <h3 class="ai-marquee-carousel__product-title-{{ ai_gen_id }}">{{ product.title }}</h3>
+            <div class="ai-marquee-carousel__product-price-{{ ai_gen_id }}">{{ product.price | money }}</div>
+          </div>
+        </a>
+      {% endfor %}
+
+      {% for product in block.settings.product_list %}
+        <a class="ai-marquee-carousel__item-{{ ai_gen_id }}" href="{{ product.url }}" aria-hidden="true" tabindex="-1">
+          <div class="ai-marquee-carousel__image-{{ ai_gen_id }}">
+            {% if product.featured_image %}
+              <img
+                src="{{ product.featured_image | image_url: width: 400 }}"
+                alt="{{ product.featured_image.alt | escape }}"
+                loading="lazy"
+                width="400"
+                height="{{ block.settings.image_height }}"
+                class="ai-marquee-carousel__primary-image-{{ ai_gen_id }}"
+              >
+              {% if block.settings.show_second_image_on_hover and product.images[1] %}
+                <img
+                  src="{{ product.images[1] | image_url: width: 400 }}"
+                  alt="{{ product.images[1].alt | escape }}"
+                  loading="lazy"
+                  width="400"
+                  height="{{ block.settings.image_height }}"
+                  class="ai-marquee-carousel__secondary-image-{{ ai_gen_id }}"
+                >
+              {% endif %}
+            {% else %}
+              <div class="ai-marquee-carousel__image-placeholder-{{ ai_gen_id }}">
+                {{ 'product-1' | placeholder_svg_tag }}
+              </div>
+            {% endif %}
+          </div>
+          <div class="ai-marquee-carousel__content-{{ ai_gen_id }}">
+            <h3 class="ai-marquee-carousel__product-title-{{ ai_gen_id }}">{{ product.title }}</h3>
+            <div class="ai-marquee-carousel__product-price-{{ ai_gen_id }}">{{ product.price | money }}</div>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="ai-marquee-carousel__empty-state-{{ ai_gen_id }}">
+      <h3>No products selected</h3>
+      <p>Add products to display in the marquee carousel</p>
+    </div>
+  {% endif %}
+</div>
+
+{% schema %}
+{
+  "name": "Marquee product carousel",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Content"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Title",
+      "default": "Featured products"
+    },
+    {
+      "type": "text",
+      "id": "subtitle",
+      "label": "Subtitle",
+      "default": "Discover our best sellers"
+    },
+    {
+      "type": "product_list",
+      "id": "product_list",
+      "label": "Products",
+      "limit": 12
+    },
+    {
+      "type": "header",
+      "content": "Image settings"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_second_image_on_hover",
+      "label": "Show second image on hover",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "Animation"
+    },
+    {
+      "type": "range",
+      "id": "speed",
+      "min": 10,
+      "max": 300,
+      "step": 5,
+      "unit": "px",
+      "label": "Speed (pixels per second)",
+      "info": "Higher is faster. 40 is calm, 100 is quick.",
+      "default": 60
+    },
+    {
+      "type": "checkbox",
+      "id": "pause_on_hover",
+      "label": "Pause on hover",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "range",
+      "id": "card_width",
+      "min": 120,
+      "max": 400,
+      "step": 20,
+      "unit": "px",
+      "label": "Card width",
+      "default": 280
+    },
+    {
+      "type": "range",
+      "id": "image_height",
+      "min": 100,
+      "max": 350,
+      "step": 10,
+      "unit": "px",
+      "label": "Image height",
+      "default": 200
+    },
+    {
+      "type": "range",
+      "id": "section_padding",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "label": "Section padding",
+      "default": 40
+    },
+    {
+      "type": "header",
+      "content": "Colors"
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "Background color",
+      "info": "Leave empty to match the page background."
+    },
+    {
+      "type": "color",
+      "id": "title_color",
+      "label": "Title color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "subtitle_color",
+      "label": "Subtitle color",
+      "default": "#666666"
+    },
+    {
+      "type": "color",
+      "id": "card_background",
+      "label": "Card background",
+      "info": "Leave empty to match the page background."
+    },
+    {
+      "type": "color",
+      "id": "product_title_color",
+      "label": "Product title color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "product_price_color",
+      "label": "Product price color",
+      "default": "#000000"
+    },
+    {
+      "type": "header",
+      "content": "Typography"
+    },
+    {
+      "type": "range",
+      "id": "title_size",
+      "min": 12,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "label": "Title size",
+      "default": 32
+    },
+    {
+      "type": "range",
+      "id": "subtitle_size",
+      "min": 10,
+      "max": 24,
+      "step": 1,
+      "unit": "px",
+      "label": "Subtitle size",
+      "default": 16
+    },
+    {
+      "type": "range",
+      "id": "product_title_size",
+      "min": 10,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "label": "Product title size",
+      "default": 16
+    },
+    {
+      "type": "range",
+      "id": "product_price_size",
+      "min": 10,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "label": "Product price size",
+      "default": 14
+    },
+    {
+      "type": "header",
+      "content": "Style"
+    },
+    {
+      "type": "range",
+      "id": "card_border_radius",
+      "min": 0,
+      "max": 20,
+      "step": 2,
+      "unit": "px",
+      "label": "Card border radius",
+      "default": 12
+    }
+  ],
+  "presets": [
+    {
+      "name": "Marquee product carousel"
+    }
+  ],
+  "tag": null
+}
+{% endschema %}
