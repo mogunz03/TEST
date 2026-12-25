@@ -82,6 +82,22 @@
   #bcoll-{{ section.id }} *::after { box-sizing: border-box; }
 
   /* HEADER */
+  .bcoll__soon-{{ section.id }} {
+    min-height: 50vh; min-height: 50dvh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    text-align: center;
+  }
+  .bcoll__soon-title-{{ section.id }} {
+    margin: 0;
+    font-family: var(--dz-font-display); font-size: var(--dz-fs-title); font-weight: 400;
+    letter-spacing: var(--dz-tracking-title); text-transform: uppercase; line-height: 1.3;
+  }
+  .bcoll__soon-label-{{ section.id }} {
+    margin: 0;
+    font-family: var(--dz-font-display); font-size: var(--dz-fs-label);
+    letter-spacing: var(--dz-tracking-label); text-transform: uppercase; color: var(--dz-grey);
+  }
+
   .bcoll__header-{{ section.id }} {
     display: grid;
     grid-template-columns: 1fr auto 1fr;
@@ -537,6 +553,17 @@
     <div class="bcoll__intro-{{ section.id }}">{{ intro_html }}</div>
   {%- endif -%}
 
+  {%- comment -%}
+    COMING SOON: a collection with no products yet (e.g. the next chapter) shows only its title
+    and the "soon" label, without filters, grid controls or "no products" text.
+  {%- endcomment -%}
+  {%- if collection.all_products_count == 0 -%}
+    <div class="bcoll__soon-{{ section.id }}">
+      <h1 class="bcoll__soon-title-{{ section.id }}">{{ collection.title }}</h1>
+      <p class="bcoll__soon-label-{{ section.id }}">{{ section.settings.soon_label | default: 'Soon' }}</p>
+    </div>
+  {%- else -%}
+
   {%- comment -%} HEADER {%- endcomment -%}
   <div class="bcoll__header-{{ section.id }}">
 
@@ -731,6 +758,8 @@
     </div>
   </aside>
 
+  {%- endif -%}
+
 </div>
 
 <script>
@@ -744,6 +773,7 @@
     const closeBtn = root.querySelector('[data-bcoll-close-drawer]');
     const form    = root.querySelector('[data-bcoll-filter-form]');
     const applyBtn = root.querySelector('[data-bcoll-apply]');
+    if (!drawer) return;   // coming-soon state: no grid, no filters
 
     function openDrawer() {
       drawer.classList.add('is-open');
@@ -968,6 +998,12 @@
     {
       "type": "header",
       "content": "Labels & toggles"
+    },
+    {
+      "type": "text",
+      "id": "soon_label",
+      "label": "Label for a collection with no products yet",
+      "default": "Soon"
     },
     {
       "type": "text",
