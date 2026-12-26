@@ -622,7 +622,7 @@
 
         <div>
           <h1 class="bcn-title-{{ section.id }}">{{ product.title }}</h1>
-          <span class="bcn-price-inline-{{ section.id }}" data-bcn-price-label>{{ current_variant.price | money_without_trailing_zeros }}</span>
+          <span class="bcn-price-inline-{{ section.id }}" data-bcn-price-label>{%- if cart.currency.iso_code != shop.currency -%}{{ current_variant.price | money_with_currency }}{%- else -%}{{ current_variant.price | money_without_trailing_zeros }}{%- endif -%}</span>
         </div>
       </div>
 
@@ -825,15 +825,21 @@
     if (!root) return;
 
     const productData = {{ product | json }};
-    const moneyFormat = {{ shop.money_format | json }};
+    const moneyFormat = {% if cart.currency.iso_code != shop.currency %}{{ shop.money_with_currency_format | json }}{% else %}{{ shop.money_format | json }}{% endif %};
     const ATC_LABEL = {{ section.settings.atc_label | json }};
     const SOLDOUT_LABEL = {{ section.settings.soldout_label | json }};
     const ATC_SUCCESS = {{ section.settings.atc_success_label | json }};
     const SELECT_SIZE_LABEL = {{ section.settings.select_size_label | json }};
 
     function formatMoney(cents) {
-      const amount = (cents / 100).toFixed(2).replace(/\.00$/, '');
-      return moneyFormat.replace(/\{\{\s*(amount|amount_no_decimals|amount_with_comma_separator|amount_no_decimals_with_comma_separator)\s*\}\}/, amount);
+      // thousands separators as Shopify prints them (TWD 2,487 / EUR 1.499,50), trailing ,00 dropped
+      return moneyFormat.replace(/\{\{\s*(amount|amount_no_decimals|amount_with_comma_separator|amount_no_decimals_with_comma_separator)\s*\}\}/, (m, key) => {
+        const comma = key.indexOf('comma') > -1;
+        const parts = (cents / 100).toFixed(key.indexOf('no_decimals') > -1 ? 0 : 2).split('.');
+        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, comma ? '.' : ',');
+        if (parts[1] === '00') parts.pop();
+        return parts.join(comma ? ',' : '.');
+      });
     }
 
     function pad(n) { return ('0' + (n + 1)).slice(-2); }

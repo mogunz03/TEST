@@ -110,7 +110,7 @@
             <div class="dz-look__body">
               <a class="dz-look__title" href="{{ p.url }}">{{ block.settings.label | default: p.title | escape }}</a>
               <p class="dz-look__price">
-                {%- if p.price_varies -%}{{ p.price_min | money }}{%- else -%}{{ p.price | money }}{%- endif -%}
+                {%- if p.price_varies -%}{%- if cart.currency.iso_code != shop.currency -%}{{ p.price_min | money_with_currency }}{%- else -%}{{ p.price_min | money }}{%- endif -%}{%- else -%}{%- if cart.currency.iso_code != shop.currency -%}{{ p.price | money_with_currency }}{%- else -%}{{ p.price | money }}{%- endif -%}{%- endif -%}
                 {%- if p.compare_at_price > p.price -%}<s>{{ p.compare_at_price | money }}</s>{%- endif -%}
               </p>
 

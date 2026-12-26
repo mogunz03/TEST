@@ -43,7 +43,7 @@
               <span class="dzs__meta">
                 <span class="dzs__num">{% if n < 10 %}0{% endif %}{{ n }}</span>
                 <span class="dzs__name">{{ product.title }}</span>
-                <span class="dzs__price">{{ product.price | money_without_trailing_zeros }}</span>
+                <span class="dzs__price">{%- if cart.currency.iso_code != shop.currency -%}{{ product.price | money_with_currency }}{%- else -%}{{ product.price | money_without_trailing_zeros }}{%- endif -%}</span>
               </span>
             </a>
           {%- endfor -%}

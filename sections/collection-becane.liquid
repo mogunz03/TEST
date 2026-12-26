@@ -627,7 +627,7 @@
               <span class="bcoll__card-num-{{ section.id }}">{% if n < 10 %}0{% endif %}{{ n }}</span>
               <span class="bcoll__card-name-{{ section.id }}">{{ product.title }}</span>
               <span class="bcoll__card-price-{{ section.id }} {% if on_sale %}is-sale{% endif %}">
-                {{ product.price | money_without_trailing_zeros }}
+                {%- if cart.currency.iso_code != shop.currency -%}{{ product.price | money_with_currency }}{%- else -%}{{ product.price | money_without_trailing_zeros }}{%- endif -%}
                 {%- if on_sale -%}
                   <span class="bcoll__card-compare-{{ section.id }}">{{ product.compare_at_price | money_without_trailing_zeros }}</span>
                 {%- endif -%}

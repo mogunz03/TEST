@@ -300,7 +300,7 @@
                           {%- endif -%}
                         </div>
                         <div class="il-card__title-{{ section.id }}">{{ prod.title }}</div>
-                        <div class="il-card__price-{{ section.id }}">{{ prod.price | money_without_trailing_zeros }}</div>
+                        <div class="il-card__price-{{ section.id }}">{%- if cart.currency.iso_code != shop.currency -%}{{ prod.price | money_with_currency }}{%- else -%}{{ prod.price | money_without_trailing_zeros }}{%- endif -%}</div>
                       </a>
                     {%- endfor -%}
                   </div>
