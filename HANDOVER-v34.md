@@ -1,4 +1,4 @@
-# Handover: upload and publish dauze-theme-v33
+# Handover: upload and publish dauze-theme-v34
 
 What v33 changes: only how prices are written for visitors outside the eurozone
 ("$2,487 TWD" instead of "$2,487"). Euro visitors see no change.
@@ -16,8 +16,8 @@ What v33 changes: only how prices are written for visitors outside the eurozone
    STOP before step 4 and report its name: it must be copied into v33 first.
 
 ## 3. Upload
-1. Theme library → Add theme → Upload zip file → `dauze-theme-v33.zip` (from Downloads).
-2. When it finishes, ⋯ → Rename → `dauze-theme-v33`.
+1. Theme library → Add theme → Upload zip file → `dauze-theme-v34.zip` (from Downloads).
+2. When it finishes, ⋯ → Rename → `dauze-theme-v34`.
 
 ## 4. Preview, then publish
 1. ⋯ → Preview. Check: homepage video cover plays, header shows CHAPTER 02 SOON,
