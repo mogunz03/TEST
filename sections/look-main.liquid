@@ -1,0 +1,114 @@
+{%- comment -%}
+  Look page (Becane model): one outfit, the fit information, and every piece one click away.
+  Data: a "look" entry (Content → Metaobjects → Look): title, image, video (optional), model_height,
+  sizes_worn (list, "Jacket: S"), products (list). Number and prev/next come from the order of all looks.
+{%- endcomment -%}
+{%- liquid
+  assign look = metaobject
+  assign all = shop.metaobjects.look.values
+  assign total = all.size
+  assign idx = 0
+  for l in all
+    if l.system.handle == look.system.handle
+      assign idx = forloop.index
+      assign prev_i = forloop.index0 | minus: 1
+      assign next_i = forloop.index0 | plus: 1
+    endif
+  endfor
+  if prev_i < 0
+    assign prev_i = total | minus: 1
+  endif
+  if next_i >= total
+    assign next_i = 0
+  endif
+  assign prev = all[prev_i]
+  assign next = all[next_i]
+  assign img = look.image.value
+-%}
+<section class="dzl" aria-labelledby="dzl-title">
+  <div class="dzl__stage">
+    {%- if look.video.value != blank -%}
+      {{ look.video.value | video_tag: autoplay: true, loop: true, muted: true, playsinline: true, controls: false, image_size: '1600x', class: 'dzl__media' }}
+    {%- elsif img != blank -%}
+      {{ img | image_url: width: 2000 | image_tag: class: 'dzl__media', sizes: '(min-width: 750px) 60vw, 100vw', widths: '600,900,1200,1600,2000', alt: look.title.value, fetchpriority: 'high' }}
+    {%- endif -%}
+  </div>
+
+  <div class="dzl__info">
+    <p class="dzl__meta">Look {{ idx | prepend: '0' | slice: -2, 2 }} / {{ total | prepend: '0' | slice: -2, 2 }}</p>
+    <h1 class="dzl__title" id="dzl-title">{{ look.title.value | escape }}</h1>
+    {%- if look.model_height.value != blank or look.sizes_worn.value != blank -%}
+      <dl class="dzl__fit dzl__meta">
+        {%- if look.model_height.value != blank -%}<div><dt>Model</dt><dd>{{ look.model_height.value | escape }}</dd></div>{%- endif -%}
+        {%- for row in look.sizes_worn.value -%}
+          {%- assign parts = row | split: ':' -%}
+          <div><dt>{{ parts[0] | strip | escape }}</dt><dd>{{ parts[1] | strip | escape }}</dd></div>
+        {%- endfor -%}
+      </dl>
+    {%- endif -%}
+  </div>
+
+  {%- if total > 1 -%}
+    <nav class="dzl__nav" aria-label="Looks">
+      <a href="{{ prev.system.url }}" rel="prev">← {{ prev.title.value | escape }}</a>
+      <a href="{{ next.system.url }}" rel="next">{{ next.title.value | escape }} →</a>
+    </nav>
+  {%- endif -%}
+
+  <ul class="dzl__chips" role="list">
+    {%- for p in look.products.value -%}
+      <li class="dzl__chip">
+        <a href="{{ p.url }}">
+          <span class="dzl__chip-img">{%- if p.featured_image -%}{{ p.featured_image | image_url: width: 160 | image_tag: loading: 'lazy', alt: p.title }}{%- endif -%}</span>
+          <span class="dzl__chip-name">{{ p.title | escape }}</span>
+          <span class="dzl__chip-price">{%- if p.available -%}{%- if cart.currency.iso_code != shop.currency -%}{{ p.price | money_with_currency }}{%- else -%}{{ p.price | money_without_trailing_zeros }}{%- endif -%}{%- else -%}{{ section.settings.sold_label }}{%- endif -%}</span>
+          <span class="dzl__chip-view">{{ section.settings.view_label }}</span>
+        </a>
+      </li>
+    {%- endfor -%}
+  </ul>
+</section>
+
+<style>
+  .dzl { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--dz-grid-gutter);
+    padding: calc(var(--dz-header-bottom, 78px) + 40px) var(--dz-grid-margin) 40px; min-height: 100svh; box-sizing: border-box; align-content: start; }
+  .dzl__info { grid-column: 1 / span 4; grid-row: 1; align-self: start; position: relative; z-index: 1; }
+  .dzl__stage { grid-column: 5 / span 4; grid-row: 1 / span 3; display: flex; justify-content: center; min-width: 0; }
+  .dzl__stage > img, .dzl__stage > video { display: block; width: 100%; max-width: 100%; height: calc(100svh - var(--dz-header-bottom, 78px) - 120px); object-fit: contain; }
+  .dzl__meta { margin: 0 0 8px; font-family: var(--dz-font-display); font-size: var(--dz-fs-label); letter-spacing: var(--dz-tracking-label); text-transform: uppercase; color: var(--dz-grey); }
+  .dzl__title { margin: 0 0 36px; font-family: var(--dz-font-display); font-size: clamp(28px, 3.4vw, 52px); font-weight: 400; line-height: 1.05; text-transform: uppercase; color: var(--dz-ink); }
+  .dzl__fit { display: grid; gap: 10px; margin: 0; }
+  .dzl__fit div { display: grid; grid-template-columns: 120px auto; }
+  .dzl__fit dt { margin: 0; color: var(--dz-grey); }
+  .dzl__fit dd { margin: 0; color: var(--dz-ink); }
+  .dzl__nav { grid-column: 10 / span 3; grid-row: 1; justify-self: end; display: flex; gap: 20px; }
+  .dzl__nav a { color: var(--dz-grey); text-decoration: none; font-family: var(--dz-font-display); font-size: var(--dz-fs-label); letter-spacing: var(--dz-tracking-label); text-transform: uppercase; }
+  .dzl__chips { grid-column: 1 / -1; grid-row: 4; display: flex; flex-wrap: wrap; gap: 6px; margin: 24px 0 0; padding: 0; list-style: none; }
+  .dzl__chip a { display: grid; grid-template-columns: 28px auto auto auto; align-items: center; gap: 14px; padding: 6px 14px 6px 6px;
+    background: var(--dz-bar); backdrop-filter: var(--dz-glass-blur); -webkit-backdrop-filter: var(--dz-glass-blur); border-radius: var(--dz-r-ctl); color: var(--dz-ink); text-decoration: none;
+    font-family: var(--dz-font-display); font-size: var(--dz-fs-label); letter-spacing: var(--dz-tracking-label); text-transform: uppercase; }
+  .dzl__chip-img { width: 28px; height: 34px; overflow: hidden; border-radius: 2px; }
+  .dzl__chip-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .dzl__chip-price, .dzl__chip-view { color: var(--dz-grey); }
+  @media (hover: hover) { .dzl__nav a:hover, .dzl__chip a:hover, .dzl__chip a:hover span { color: var(--dz-hover); } }
+  @media (max-width: 749px) {
+    .dzl { display: flex; flex-direction: column; padding-top: calc(var(--dz-header-bottom, 78px) + 16px); }
+    .dzl__stage { order: 1; }
+    .dzl__stage > img, .dzl__stage > video { height: auto; max-height: 72svh; }
+    .dzl__info { order: 2; margin-top: 20px; }
+    .dzl__chips { order: 3; flex-direction: column; }
+    .dzl__chip a { grid-template-columns: 28px 1fr auto auto; }
+    .dzl__nav { order: 4; justify-self: auto; justify-content: space-between; margin-top: 24px; }
+    .dzl__title { margin-bottom: 20px; }
+  }
+</style>
+
+{% schema %}
+{
+  "name": "DAUZE look",
+  "settings": [
+    { "type": "text", "id": "view_label", "label": "Link to product", "default": "View" },
+    { "type": "text", "id": "sold_label", "label": "Sold out", "default": "Sold out" }
+  ]
+}
+{% endschema %}

@@ -73,6 +73,7 @@
     letter-spacing: var(--dz-tracking-label); text-transform: uppercase;
   }
   .bcart__set-eyebrow-{{ section.id }} { color: var(--dz-grey); }
+  .bcart__set-eyebrow-{{ section.id }} a { color: inherit; }
   .bcart__set-row-{{ section.id }} { display: flex; gap: 8px; margin-top: 6px; }
   .bcart__set-row-{{ section.id }} select,
   .bcart__set-row-{{ section.id }} button {
@@ -332,28 +333,30 @@
           {%- endfor -%}
 
           {%- comment -%}
-            Complete the set: a product's "Set partner" metafield (custom.set_partner) names the piece it pairs with;
-            "Set offer" (custom.set_offer) is the text shown, e.g. "20% off". The discount itself is an automatic
-            discount in Shopify admin. Shown only when the partner is not in the cart yet and has a size in stock.
-            Each offer posts its own small form (declared after the cart form) so no script is needed.
+            Complete the look (Becane model, no discount): for each piece in the cart, the other pieces of its Look
+            (product field custom.look) that are in stock and not in the cart yet. Each offer posts its own small
+            form (declared after the cart form), so no script is needed.
           {%- endcomment -%}
           {%- assign set_seen = '' -%}
+          {%- assign set_shown = 0 -%}
           {%- for item in cart.items -%}
-            {%- assign partner = item.product.metafields.custom.set_partner.value -%}
-            {%- if partner == blank or partner.available == false -%}{%- continue -%}{%- endif -%}
+            {%- assign look = item.product.metafields.custom.look.value -%}
+            {%- if look == blank -%}{%- continue -%}{%- endif -%}
+            {%- for partner in look.products.value -%}
+            {%- if partner.available == false or set_shown >= 3 -%}{%- continue -%}{%- endif -%}
             {%- assign pkey = '|' | append: partner.id | append: '|' -%}
             {%- if set_seen contains pkey -%}{%- continue -%}{%- endif -%}
             {%- assign in_cart = false -%}
             {%- for other in cart.items -%}{%- if other.product_id == partner.id -%}{%- assign in_cart = true -%}{%- endif -%}{%- endfor -%}
             {%- if in_cart -%}{%- continue -%}{%- endif -%}
             {%- assign set_seen = set_seen | append: pkey -%}
-            {%- assign offer_text = item.product.metafields.custom.set_offer.value -%}
+            {%- assign set_shown = set_shown | plus: 1 -%}
             <div class="bcart__set-{{ section.id }}">
               <a class="bcart__item-img-{{ section.id }}" href="{{ partner.url }}">
                 {%- if partner.featured_image -%}{{ partner.featured_image | image_url: width: 240 | image_tag: loading: 'lazy', alt: partner.title }}{%- endif -%}
               </a>
               <div class="bcart__item-info-{{ section.id }}">
-                <span class="bcart__set-eyebrow-{{ section.id }}">{{ section.settings.set_eyebrow }}{% if offer_text != blank %} · {{ offer_text }}{% endif %}</span>
+                <span class="bcart__set-eyebrow-{{ section.id }}">{{ section.settings.set_eyebrow }} · <a href="{{ look.system.url }}">{{ look.title.value | escape }}</a></span>
                 <p class="bcart__item-title-{{ section.id }}"><a href="{{ partner.url }}">{{ partner.title }}</a></p>
                 <span class="bcart__set-price-{{ section.id }}">{%- if cart.currency.iso_code != shop.currency -%}{{ partner.price | money_with_currency }}{%- else -%}{{ partner.price | money_without_trailing_zeros }}{%- endif -%}</span>
                 <div class="bcart__set-row-{{ section.id }}">
@@ -371,6 +374,7 @@
                 </div>
               </div>
             </div>
+            {%- endfor -%}
           {%- endfor -%}
         </div>
 
@@ -405,11 +409,15 @@
           <a class="bcart__continue-{{ section.id }}" href="{{ shop_url }}">{{ section.settings.continue_label }}</a>
         </div>
       </form>
+      {%- assign form_seen = '' -%}
       {%- for item in cart.items -%}
-        {%- assign partner = item.product.metafields.custom.set_partner.value -%}
-        {%- if partner != blank -%}
-          <form id="bset-{{ section.id }}-{{ partner.id }}" action="{{ routes.cart_add_url }}" method="post" hidden><input type="hidden" name="return_to" value="{{ routes.cart_url }}"></form>
-        {%- endif -%}
+        {%- for partner in item.product.metafields.custom.look.value.products.value -%}
+          {%- assign fkey = '|' | append: partner.id | append: '|' -%}
+          {%- unless form_seen contains fkey -%}
+            {%- assign form_seen = form_seen | append: fkey -%}
+            <form id="bset-{{ section.id }}-{{ partner.id }}" action="{{ routes.cart_add_url }}" method="post" hidden><input type="hidden" name="return_to" value="{{ routes.cart_url }}"></form>
+          {%- endunless -%}
+        {%- endfor -%}
       {%- endfor -%}
 
     </div>
@@ -473,8 +481,8 @@
 {
   "name": "Becane cart",
   "settings": [
-    { "type": "header", "content": "Complete the set" },
-    { "type": "text", "id": "set_eyebrow", "label": "Offer heading", "default": "Complete the set" },
+    { "type": "header", "content": "Complete the look" },
+    { "type": "text", "id": "set_eyebrow", "label": "Offer heading", "default": "Complete the look" },
     { "type": "text", "id": "set_add_label", "label": "Add button", "default": "Add" },
     {
       "type": "header",

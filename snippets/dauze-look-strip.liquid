@@ -1,0 +1,28 @@
+{%- comment -%}
+  Product page: "Shop the look" strip (Becane model). Reads the product's Look field (custom.look, a "look" entry):
+  thumbnails of every piece in that look (this one framed) link to each product; the look name links to the look page.
+  Renders nothing when the product has no look. No settings, no script.
+{%- endcomment -%}
+{%- assign look = product.metafields.custom.look.value -%}
+{%- if look != blank and look.products.value.size > 0 -%}
+  <nav class="dzls" aria-label="Shop the look">
+    <a class="dzls__label" href="{{ look.system.url }}">Shop the look<span class="dzls__name">{{ look.title.value | escape }}</span></a>
+    <span class="dzls__thumbs">
+      {%- for p in look.products.value -%}
+        <a class="dzls__thumb{% if p.id == product.id %} is-current{% endif %}" href="{{ p.url }}" title="{{ p.title | escape }}"{% if p.id == product.id %} aria-current="page"{% endif %}>
+          {%- if p.featured_image -%}{{ p.featured_image | image_url: width: 120 | image_tag: loading: 'lazy', alt: p.title }}{%- endif -%}
+        </a>
+      {%- endfor -%}
+    </span>
+  </nav>
+  <style>
+    .dzls { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: fit-content; max-width: 100%; margin: 0 0 20px; padding: 6px 6px 6px 12px; background: var(--dz-bar); backdrop-filter: var(--dz-glass-blur); -webkit-backdrop-filter: var(--dz-glass-blur); border-radius: var(--dz-r-ctl); }
+    .dzls__label { display: flex; gap: 10px; font-family: var(--dz-font-display); font-size: var(--dz-fs-label); letter-spacing: var(--dz-tracking-label); text-transform: uppercase; color: var(--dz-ink); text-decoration: none; white-space: nowrap; }
+    .dzls__name { color: var(--dz-grey); }
+    @media (hover: hover) { .dzls__label:hover, .dzls__label:hover .dzls__name { color: var(--dz-hover); } }
+    .dzls__thumbs { display: flex; gap: 4px; }
+    .dzls__thumb { display: block; width: 26px; height: 32px; border-radius: 2px; overflow: hidden; outline: var(--dz-border) solid transparent; outline-offset: 1px; }
+    .dzls__thumb.is-current { outline-color: var(--dz-ink); }
+    .dzls__thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  </style>
+{%- endif -%}
