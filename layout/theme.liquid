@@ -53,6 +53,7 @@
     {%- render 'theme-styles-variables' -%}
     {%- render 'color-schemes' -%}
     {%- render 'dauze-tokens' -%}
+    <script src="{{ 'dauze-glitch.js' | asset_url }}" defer></script>
 
     {% if request.design_mode %}
       {%- render 'theme-editor' -%}
