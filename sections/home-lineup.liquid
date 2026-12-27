@@ -27,7 +27,9 @@
     <p class="dzhl__eyebrow dzhl__meta"><span>Products</span><span>{{ coll.all_products_count | prepend: '0' | slice: -2, 2 }}</span></p>
   </div>
 
-  <ul class="dzhl__row" role="list">
+  <div class="dzhl__track" data-dzhl>
+  <button type="button" class="dzhl__arrow dzhl__arrow--prev" data-dzhl-prev aria-label="Previous" hidden>←</button>
+  <ul class="dzhl__row" role="list" data-dzhl-row>
     {%- if looks.size > 0 -%}
       {%- for lk in looks -%}
         {%- if lk.image.value != blank -%}
@@ -35,11 +37,13 @@
         {%- endif -%}
       {%- endfor -%}
     {%- else -%}
-      {%- for p in coll.products limit: 12 -%}
+      {%- for p in coll.products limit: 50 -%}
         <li><a href="{{ p.url }}" title="{{ p.title | escape }}">{%- if p.featured_image -%}{{ p.featured_image | image_url: width: 500 | image_tag: loading: 'eager', sizes: '10vw', widths: '250,500', alt: p.title }}{%- endif -%}</a></li>
       {%- endfor -%}
     {%- endif -%}
   </ul>
+  <button type="button" class="dzhl__arrow dzhl__arrow--next" data-dzhl-next aria-label="Next" hidden>→</button>
+  </div>
 
   {%- if looks.size > 0 -%}
     <nav class="dz-ctx dz-ctx--tr" aria-label="Looks">
@@ -53,27 +57,71 @@
 </section>
 
 <style>
-  .dzhl { position: relative; min-height: 100svh; box-sizing: border-box; display: flex; flex-direction: column; padding: calc(var(--dz-header-bottom, 78px) + 64px) var(--dz-grid-margin) 80px; }
+  .dzhl { position: relative; min-height: 100svh; box-sizing: border-box; display: flex; flex-direction: column; padding: calc(var(--dz-header-bottom, 78px) + 64px) var(--dz-grid-margin) 90px; }
   .dzhl__eyebrow { margin: 0; font-family: var(--dz-font-display); font-size: var(--dz-fs-label); letter-spacing: var(--dz-tracking-label); text-transform: uppercase; color: var(--dz-ink); }
   .dzhl__title { margin: 6px 0 28px; font-family: var(--dz-font-display); font-size: clamp(28px, 3.4vw, 52px); font-weight: 400; line-height: 1.05; text-transform: uppercase; color: var(--dz-ink); }
   .dzhl__meta { display: grid; grid-template-columns: 120px auto; }
   .dzhl__meta span:first-child { color: var(--dz-grey); }
-  .dzhl__row { flex: 1; display: flex; justify-content: center; align-items: center; gap: clamp(12px, 3vw, 56px); margin: 40px 0 0; padding: 0; list-style: none; }
+  .dzhl__track { position: relative; flex: 1; display: flex; align-items: center; margin: 40px calc(var(--dz-grid-margin) * -1) 0; }
+  .dzhl__row { flex: 1; display: flex; align-items: center; gap: clamp(12px, 3vw, 56px); margin: 0; padding: 0 var(--dz-grid-margin); list-style: none;
+    overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .dzhl__row::-webkit-scrollbar { display: none; }
+  .dzhl__row li:first-child { margin-left: auto; }   /* centred when everything fits, scrollable when not */
+  .dzhl__row li:last-child { margin-right: auto; }
+  .dzhl__arrow { position: absolute; z-index: 2; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; padding: 0; border: 0; cursor: pointer;
+    background: var(--dz-bar); -webkit-backdrop-filter: var(--dz-glass-blur); backdrop-filter: var(--dz-glass-blur); border-radius: var(--dz-r-ctl);
+    color: var(--dz-ink); font-family: var(--dz-font-display); font-size: 14px; }
+  .dzhl__arrow--prev { left: var(--dz-inset); }
+  .dzhl__arrow--next { right: var(--dz-inset); }
+  .dzhl__arrow[hidden] { display: none; }
+  @media (hover: hover) { .dzhl__arrow:hover { color: var(--dz-hover); } }
   .dzhl__row li { flex: 0 1 auto; }
   .dzhl__row a { display: block; transition: opacity 0.25s ease; }
   .dzhl__row img { display: block; height: clamp(160px, 26vh, 300px); width: auto; max-width: 14vw; object-fit: contain; border-radius: var(--dz-r-ctl); }
   @media (hover: hover) { .dzhl__row:hover a { opacity: 0.35; } .dzhl__row a:hover { opacity: 1; } }
-  .dzhl .dz-ctx--tr, .dzhl .dz-ctx--bl { position: absolute; }
+  .dzhl .dz-ctx--tr { position: absolute; }
+  .dzhl .dzhl__discover { position: static; align-self: flex-start; margin-top: 28px; }
   .dzhl__discover { gap: 60px; }
   @media (max-width: 749px) {
     .dzhl { padding-top: calc(var(--dz-header-bottom, 78px) + 24px); }
     .dzhl .dz-ctx--tr { position: static; align-self: flex-start; margin-bottom: 16px; order: -1; }
-    .dzhl__row { overflow-x: auto; justify-content: flex-start; scrollbar-width: none; margin: 24px calc(var(--dz-grid-margin) * -1) 0; padding: 0 var(--dz-grid-margin); }
-    .dzhl__row::-webkit-scrollbar { display: none; }
+    .dzhl__track { margin-top: 24px; }
+    .dzhl__arrow { width: 32px; height: 32px; }
     .dzhl__row img { height: 46svh; max-width: none; }
-    .dzhl__discover { left: var(--dz-inset); right: var(--dz-inset); justify-content: space-between; }
+    .dzhl .dzhl__discover { align-self: stretch; justify-content: space-between; }
   }
 </style>
+
+<script>
+  /* Line-up row: arrows page through it; the mouse wheel moves it sideways while there is more to see,
+     then lets the page scroll on. Arrows hide at each end. */
+  (function () {
+    document.querySelectorAll('[data-dzhl]').forEach(function (track) {
+      var row = track.querySelector('[data-dzhl-row]');
+      var prev = track.querySelector('[data-dzhl-prev]');
+      var next = track.querySelector('[data-dzhl-next]');
+      function update() {
+        var max = row.scrollWidth - row.clientWidth;
+        prev.hidden = row.scrollLeft <= 2;
+        next.hidden = row.scrollLeft >= max - 2;
+      }
+      function page(dir) { row.scrollBy({ left: dir * row.clientWidth * 0.8, behavior: 'smooth' }); }
+      prev.addEventListener('click', function () { page(-1); });
+      next.addEventListener('click', function () { page(1); });
+      row.addEventListener('scroll', update, { passive: true });
+      window.addEventListener('resize', update);
+      row.addEventListener('wheel', function (e) {
+        if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;       // trackpads already scroll sideways
+        var max = row.scrollWidth - row.clientWidth;
+        if ((e.deltaY > 0 && row.scrollLeft < max - 1) || (e.deltaY < 0 && row.scrollLeft > 1)) {
+          e.preventDefault();
+          row.scrollLeft += e.deltaY;
+        }
+      }, { passive: false });
+      update();
+    });
+  })();
+</script>
 
 {% schema %}
 {
