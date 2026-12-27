@@ -13,4 +13,4 @@ The live theme is named "dauze-theme-v35" but contains older (v34) code. v36 was
    - https://www.dauze.shop/collections/chapter-01 shows "COLLECTION 01 / 03" above the title and "NEXT" + "THE LAB" at the bottom.
    - Hovering a menu link makes its letters scramble for a moment.
    If any check fails, stop and report: do not rename or publish anything else.
-6. Then continue HANDOVER-looks.md from Part 2 (Part 0 and Part 1 are covered by this).
+6. Then run HANDOVER-looks.md Part 0 (undo set discounts, if any) and Parts 2 to 6. Skip its Part 1: this handover replaces it.
