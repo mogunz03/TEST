@@ -9,9 +9,9 @@ Store admin: https://admin.shopify.com/store/dauze-the-brand. Report after each 
 3. If templates named look-01, look-02, look-03 were created: on each product using one, set Theme template back to the default, Save.
 4. Report what you removed (or "nothing to undo").
 
-## Part 1 — Theme v35
-Run HANDOVER-v34.md but with the file **dauze-theme-v35.zip** and the name **dauze-theme-v35**
-(if v33 or v34 are in the library and not live, remove them first). Publish v35. Report the Current theme name.
+## Part 1 — Theme v36
+Run HANDOVER-v34.md but with the file **dauze-theme-v36.zip** and the name **dauze-theme-v36**
+(if v33, v34 or v35 are in the library and not live, remove them first). Publish v36. Report the Current theme name.
 
 ## Part 2 — The "Look" content type (once)
 Settings → Custom data → Metaobject definitions → Add definition.
