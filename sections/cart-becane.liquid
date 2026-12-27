@@ -62,6 +62,28 @@
     color: var(--dz-grey);
   }
 
+  /* COMPLETE THE SET */
+  .bcart__set-{{ section.id }} {
+    display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 20px; align-items: start;
+    padding: 20px 0; border-bottom: var(--dz-border) solid var(--dz-divider);
+  }
+  .bcart__set-eyebrow-{{ section.id }},
+  .bcart__set-price-{{ section.id }} {
+    font-family: var(--dz-font-display); font-size: var(--dz-fs-label); font-weight: 400;
+    letter-spacing: var(--dz-tracking-label); text-transform: uppercase;
+  }
+  .bcart__set-eyebrow-{{ section.id }} { color: var(--dz-grey); }
+  .bcart__set-row-{{ section.id }} { display: flex; gap: 8px; margin-top: 6px; }
+  .bcart__set-row-{{ section.id }} select,
+  .bcart__set-row-{{ section.id }} button {
+    height: 34px; padding: 0 14px; border-radius: var(--dz-r-ctl);
+    font-family: var(--dz-font-display); font-size: var(--dz-fs-label);
+    letter-spacing: var(--dz-tracking-label); text-transform: uppercase; cursor: pointer;
+  }
+  .bcart__set-row-{{ section.id }} select { background: transparent; color: var(--dz-ink); border: var(--dz-border) solid var(--dz-grey); }
+  .bcart__set-row-{{ section.id }} button { background: var(--dz-ink); color: var(--dz-bg); border: 0; }
+  @media (hover: hover) { .bcart__set-row-{{ section.id }} button:hover { background: var(--dz-hover); } }
+
   /* EMPTY */
   .bcart__empty-{{ section.id }} { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; }
 
@@ -308,6 +330,48 @@
               </div>
             </div>
           {%- endfor -%}
+
+          {%- comment -%}
+            Complete the set: a product's "Set partner" metafield (custom.set_partner) names the piece it pairs with;
+            "Set offer" (custom.set_offer) is the text shown, e.g. "20% off". The discount itself is an automatic
+            discount in Shopify admin. Shown only when the partner is not in the cart yet and has a size in stock.
+            Each offer posts its own small form (declared after the cart form) so no script is needed.
+          {%- endcomment -%}
+          {%- assign set_seen = '' -%}
+          {%- for item in cart.items -%}
+            {%- assign partner = item.product.metafields.custom.set_partner.value -%}
+            {%- if partner == blank or partner.available == false -%}{%- continue -%}{%- endif -%}
+            {%- assign pkey = '|' | append: partner.id | append: '|' -%}
+            {%- if set_seen contains pkey -%}{%- continue -%}{%- endif -%}
+            {%- assign in_cart = false -%}
+            {%- for other in cart.items -%}{%- if other.product_id == partner.id -%}{%- assign in_cart = true -%}{%- endif -%}{%- endfor -%}
+            {%- if in_cart -%}{%- continue -%}{%- endif -%}
+            {%- assign set_seen = set_seen | append: pkey -%}
+            {%- assign offer_text = item.product.metafields.custom.set_offer.value -%}
+            <div class="bcart__set-{{ section.id }}">
+              <a class="bcart__item-img-{{ section.id }}" href="{{ partner.url }}">
+                {%- if partner.featured_image -%}{{ partner.featured_image | image_url: width: 240 | image_tag: loading: 'lazy', alt: partner.title }}{%- endif -%}
+              </a>
+              <div class="bcart__item-info-{{ section.id }}">
+                <span class="bcart__set-eyebrow-{{ section.id }}">{{ section.settings.set_eyebrow }}{% if offer_text != blank %} · {{ offer_text }}{% endif %}</span>
+                <p class="bcart__item-title-{{ section.id }}"><a href="{{ partner.url }}">{{ partner.title }}</a></p>
+                <span class="bcart__set-price-{{ section.id }}">{%- if cart.currency.iso_code != shop.currency -%}{{ partner.price | money_with_currency }}{%- else -%}{{ partner.price | money_without_trailing_zeros }}{%- endif -%}</span>
+                <div class="bcart__set-row-{{ section.id }}">
+                  {%- if partner.has_only_default_variant -%}
+                    <input type="hidden" name="id" value="{{ partner.selected_or_first_available_variant.id }}" form="bset-{{ section.id }}-{{ partner.id }}">
+                  {%- else -%}
+                    <select name="id" form="bset-{{ section.id }}-{{ partner.id }}" aria-label="{{ partner.options.first | escape }}">
+                      {%- for v in partner.variants -%}
+                        {%- if v.available -%}<option value="{{ v.id }}">{{ v.title }}</option>{%- endif -%}
+                      {%- endfor -%}
+                    </select>
+                  {%- endif -%}
+                  <input type="hidden" name="quantity" value="1" form="bset-{{ section.id }}-{{ partner.id }}">
+                  <button type="submit" form="bset-{{ section.id }}-{{ partner.id }}">{{ section.settings.set_add_label }}</button>
+                </div>
+              </div>
+            </div>
+          {%- endfor -%}
         </div>
 
         <div class="bcart__summary-{{ section.id }}">
@@ -341,6 +405,12 @@
           <a class="bcart__continue-{{ section.id }}" href="{{ shop_url }}">{{ section.settings.continue_label }}</a>
         </div>
       </form>
+      {%- for item in cart.items -%}
+        {%- assign partner = item.product.metafields.custom.set_partner.value -%}
+        {%- if partner != blank -%}
+          <form id="bset-{{ section.id }}-{{ partner.id }}" action="{{ routes.cart_add_url }}" method="post" hidden><input type="hidden" name="return_to" value="{{ routes.cart_url }}"></form>
+        {%- endif -%}
+      {%- endfor -%}
 
     </div>
 
@@ -403,6 +473,9 @@
 {
   "name": "Becane cart",
   "settings": [
+    { "type": "header", "content": "Complete the set" },
+    { "type": "text", "id": "set_eyebrow", "label": "Offer heading", "default": "Complete the set" },
+    { "type": "text", "id": "set_add_label", "label": "Add button", "default": "Add" },
     {
       "type": "header",
       "content": "Cart titles"
