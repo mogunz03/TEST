@@ -1,7 +1,8 @@
 # Handover: upload and publish dauze-theme-v34
 
-What v33 changes: only how prices are written for visitors outside the eurozone
-("$2,487 TWD" instead of "$2,487"). Euro visitors see no change.
+What v34 changes: prices show their currency code for visitors outside the eurozone
+("$2,487 TWD"), and the cart can show a "Complete the set" offer. v34 includes everything in v33:
+if v33 was not uploaded yet, upload v34 instead; if v33 is already in the library, remove v33 and upload v34.
 
 ## 1. Free a slot (the library holds max 20 themes)
 1. Open https://admin.shopify.com/store/dauze-the-brand/themes
