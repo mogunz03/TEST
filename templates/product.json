@@ -2,7 +2,9 @@
   "sections": {
     "main": {
       "type": "product-becane",
-      "settings": {},
+      "settings": {
+        "show_back_button": false
+      },
       "blocks": {
         "size_chart": {
           "type": "accordion",

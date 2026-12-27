@@ -318,6 +318,7 @@
   .bcn-back-{{ section.id }}:hover { color: var(--bcn-accent); }
   .bcn-back__ico-{{ section.id }} { width: 14px; height: 14px; display: block; }
   .bcn-lookrow-{{ section.id }} { max-width: var(--bcn-max-w); margin: 0 auto; }
+  @media (max-width: 749px) { .bcn-lookrow-{{ section.id }} { margin-bottom: 16px; } }
   .bcn-lookrow-{{ section.id }}:empty { display: none; }
 
   /* desktop: an ordinary block right under the description. (Phones keep the fixed bar, see the media query.) */
@@ -609,7 +610,7 @@
     </div>
   {%- endif -%}
 
-  <div class="bcn-lookrow-{{ section.id }}">{% render 'dauze-look-strip', product: product %}</div>
+  <div class="bcn-lookrow-{{ section.id }}">{% render 'dauze-look-strip', product: product, collection: collection %}</div>
 
   <div class="bcn-product__grid-{{ section.id }}">
 

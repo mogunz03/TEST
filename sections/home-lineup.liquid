@@ -1,0 +1,89 @@
+{%- comment -%}
+  Homepage line-up (Becane model): COLLECTION 01 / 03, the collection title, PRODUCTS 23, then every look standing
+  in a row (each opens its look page). Without looks, the collection's products stand in the row instead.
+  Bottom-left bar: 23 PRODUCTS — DISCOVER (opens the collection). Top-right bar: LOOKS 03 (opens all looks).
+{%- endcomment -%}
+{%- liquid
+  assign coll = section.settings.collection
+  assign c_idx = 0
+  assign c_total = 0
+  for l in linklists['main-menu'].links
+    if l.type == 'collection_link'
+      assign c_total = c_total | plus: 1
+      if coll == blank and l.object.all_products_count > 0
+        assign coll = l.object
+      endif
+      if l.object.handle == coll.handle and c_idx == 0
+        assign c_idx = c_total
+      endif
+    endif
+  endfor
+  assign looks = shop.metaobjects.look.values
+-%}
+<section class="dzhl">
+  <div class="dzhl__head">
+    {%- if c_idx > 0 -%}<p class="dzhl__eyebrow">Collection {{ c_idx | prepend: '0' | slice: -2, 2 }} / {{ c_total | prepend: '0' | slice: -2, 2 }}</p>{%- endif -%}
+    <h1 class="dzhl__title">{{ section.settings.title | default: coll.title }}</h1>
+    <p class="dzhl__eyebrow dzhl__meta"><span>Products</span><span>{{ coll.all_products_count | prepend: '0' | slice: -2, 2 }}</span></p>
+  </div>
+
+  <ul class="dzhl__row" role="list">
+    {%- if looks.size > 0 -%}
+      {%- for lk in looks -%}
+        {%- if lk.image.value != blank -%}
+          <li><a href="{{ lk.system.url }}" title="{{ lk.title.value | escape }}">{{ lk.image.value | image_url: width: 600 | image_tag: loading: 'eager', sizes: '12vw', widths: '300,450,600', alt: lk.title.value }}</a></li>
+        {%- endif -%}
+      {%- endfor -%}
+    {%- else -%}
+      {%- for p in coll.products limit: 12 -%}
+        <li><a href="{{ p.url }}" title="{{ p.title | escape }}">{%- if p.featured_image -%}{{ p.featured_image | image_url: width: 500 | image_tag: loading: 'eager', sizes: '10vw', widths: '250,500', alt: p.title }}{%- endif -%}</a></li>
+      {%- endfor -%}
+    {%- endif -%}
+  </ul>
+
+  {%- if looks.size > 0 -%}
+    <nav class="dz-ctx dz-ctx--tr" aria-label="Looks">
+      <a href="{{ pages['looks'].url | default: '/pages/looks' }}">{{ section.settings.looks_label }} <span class="dz-ctx__n">{{ looks.size | prepend: '0' | slice: -2, 2 }}</span></a>
+    </nav>
+  {%- endif -%}
+  <a class="dz-ctx dz-ctx--bl dzhl__discover" href="{{ coll.url }}">
+    <span>{{ coll.all_products_count | prepend: '0' | slice: -2, 2 }} Products</span>
+    <span class="dz-ctx__n">{{ section.settings.discover_label }}</span>
+  </a>
+</section>
+
+<style>
+  .dzhl { position: relative; min-height: 100svh; box-sizing: border-box; display: flex; flex-direction: column; padding: calc(var(--dz-header-bottom, 78px) + 64px) var(--dz-grid-margin) 80px; }
+  .dzhl__eyebrow { margin: 0; font-family: var(--dz-font-display); font-size: var(--dz-fs-label); letter-spacing: var(--dz-tracking-label); text-transform: uppercase; color: var(--dz-ink); }
+  .dzhl__title { margin: 6px 0 28px; font-family: var(--dz-font-display); font-size: clamp(28px, 3.4vw, 52px); font-weight: 400; line-height: 1.05; text-transform: uppercase; color: var(--dz-ink); }
+  .dzhl__meta { display: grid; grid-template-columns: 120px auto; }
+  .dzhl__meta span:first-child { color: var(--dz-grey); }
+  .dzhl__row { flex: 1; display: flex; justify-content: center; align-items: center; gap: clamp(12px, 3vw, 56px); margin: 40px 0 0; padding: 0; list-style: none; }
+  .dzhl__row li { flex: 0 1 auto; }
+  .dzhl__row a { display: block; transition: opacity 0.25s ease; }
+  .dzhl__row img { display: block; height: clamp(160px, 26vh, 300px); width: auto; max-width: 14vw; object-fit: contain; border-radius: var(--dz-r-ctl); }
+  @media (hover: hover) { .dzhl__row:hover a { opacity: 0.35; } .dzhl__row a:hover { opacity: 1; } }
+  .dzhl .dz-ctx--tr, .dzhl .dz-ctx--bl { position: absolute; }
+  .dzhl__discover { gap: 60px; }
+  @media (max-width: 749px) {
+    .dzhl { padding-top: calc(var(--dz-header-bottom, 78px) + 24px); }
+    .dzhl .dz-ctx--tr { position: static; align-self: flex-start; margin-bottom: 16px; order: -1; }
+    .dzhl__row { overflow-x: auto; justify-content: flex-start; scrollbar-width: none; margin: 24px calc(var(--dz-grid-margin) * -1) 0; padding: 0 var(--dz-grid-margin); }
+    .dzhl__row::-webkit-scrollbar { display: none; }
+    .dzhl__row img { height: 46svh; max-width: none; }
+    .dzhl__discover { left: var(--dz-inset); right: var(--dz-inset); justify-content: space-between; }
+  }
+</style>
+
+{% schema %}
+{
+  "name": "DAUZE line-up",
+  "settings": [
+    { "type": "collection", "id": "collection", "label": "Collection", "info": "Empty = the first collection of the main menu." },
+    { "type": "text", "id": "title", "label": "Title (empty = collection name)" },
+    { "type": "text", "id": "looks_label", "label": "Looks link", "default": "Looks" },
+    { "type": "text", "id": "discover_label", "label": "Bottom bar link", "default": "Discover" }
+  ],
+  "presets": [{ "name": "DAUZE line-up" }]
+}
+{% endschema %}

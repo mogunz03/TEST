@@ -1,6 +1,6 @@
 {
   "sections": {
-    "main": { "type": "looks-index", "settings": { "title": "", "count_label": "Looks", "piece_label": "Piece", "pieces_label": "Pieces", "empty_text": "Looks coming soon" } }
+    "main": { "type": "looks-index", "settings": { "eyebrow": "Collection", "title": "", "count_label": "Looks", "empty_text": "Looks coming soon" } }
   },
   "order": ["main"]
 }

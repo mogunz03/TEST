@@ -1,6 +1,6 @@
 {
   "sections": {
-    "main": { "type": "look-main", "settings": { "view_label": "View", "sold_label": "Sold out" } }
+    "main": { "type": "look-main", "settings": { "index_label": "Looks", "height_label": "Model", "view_label": "View", "sold_label": "Sold out" } }
   },
   "order": ["main"]
 }

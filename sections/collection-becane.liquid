@@ -528,6 +528,21 @@
   /* Clear the fixed top-left header: 50px between the header and the Refine row */
   #bcoll-{{ section.id }},
   #bcoll-{{ section.id }}[id] { padding-top: calc(var(--dz-header-bottom, 78px) + 50px); }
+
+  /* Becane header: title block on the left, slider + Refine on the right */
+  .bcoll__header-{{ section.id }}[class] { grid-template-columns: minmax(0, 1fr) auto; align-items: end; text-align: left; }
+  .bcoll__title-wrap-{{ section.id }}[class] { grid-column: 1; text-align: left; }
+  .bcoll__title-{{ section.id }}[class] { margin: 6px 0 28px; font-family: var(--dz-font-display); font-size: clamp(28px, 3.4vw, 52px); font-weight: 400; line-height: 1.05; letter-spacing: 0; }
+  .bcoll__eyebrow-{{ section.id }} { margin: 0; font-family: var(--dz-font-display); font-size: var(--dz-fs-label); letter-spacing: var(--dz-tracking-label); text-transform: uppercase; color: var(--dz-ink); }
+  .bcoll__meta-{{ section.id }} { display: grid; grid-template-columns: 120px auto; }
+  .bcoll__meta-{{ section.id }} span:first-child { color: var(--dz-grey); }
+  .bcoll__right-{{ section.id }}[class] { grid-column: 2; flex-direction: row; align-items: center; gap: 24px; }
+  .bcoll__next-{{ section.id }} { margin: 60px 0 0; }
+  @media screen and (max-width: 900px) {
+    .bcoll__header-{{ section.id }}[class] { grid-template-columns: 1fr; grid-template-areas: none; text-align: left; }
+    .bcoll__title-wrap-{{ section.id }}[class], .bcoll__right-{{ section.id }}[class] { grid-area: auto; grid-column: 1; }
+    .bcoll__right-{{ section.id }}[class] { justify-self: stretch; justify-content: space-between; }
+  }
 {% endstyle %}
 
 <div id="bcoll-{{ section.id }}">
@@ -564,16 +579,41 @@
     </div>
   {%- else -%}
 
-  {%- comment -%} HEADER {%- endcomment -%}
+  {%- comment -%} HEADER (Becane model): COLLECTION 01 / 03, the title, PRODUCTS 23; grid slider and Refine on the right {%- endcomment -%}
+  {%- liquid
+    assign c_idx = 0
+    assign c_total = 0
+    assign c_first_h = ''
+    assign c_next_h = ''
+    assign take_next = false
+    for l in linklists['main-menu'].links
+      if l.type == 'collection_link'
+        assign c_total = c_total | plus: 1
+        if c_first_h == ''
+          assign c_first_h = l.object.handle
+        endif
+        if take_next and c_next_h == ''
+          assign c_next_h = l.object.handle
+        endif
+        if l.object.handle == collection.handle
+          assign c_idx = c_total
+          assign take_next = true
+        endif
+      endif
+    endfor
+    if c_next_h == '' and c_first_h != collection.handle
+      assign c_next_h = c_first_h
+    endif
+    if c_next_h != ''
+      assign c_next = collections[c_next_h]
+    endif
+  -%}
   <div class="bcoll__header-{{ section.id }}">
 
-    <button type="button" class="bcoll__refine-{{ section.id }}" data-bcoll-open-drawer>
-      {{ section.settings.refine_label }}
-    </button>
-
     <div class="bcoll__title-wrap-{{ section.id }}">
-      {%- comment -%} breadcrumb removed: the logo and the header links already lead home {%- endcomment -%}
+      {%- if c_idx > 0 -%}<p class="bcoll__eyebrow-{{ section.id }}">Collection {{ c_idx | prepend: '0' | slice: -2, 2 }} / {{ c_total | prepend: '0' | slice: -2, 2 }}</p>{%- endif -%}
       <h1 class="bcoll__title-{{ section.id }}">{{ collection.title }}</h1>
+      <p class="bcoll__eyebrow-{{ section.id }} bcoll__meta-{{ section.id }}"><span>Products</span><span>{{ collection.products_count | prepend: '0' | slice: -2, 2 }}</span></p>
     </div>
 
     <div class="bcoll__right-{{ section.id }}">
@@ -582,10 +622,23 @@
         <input type="range" min="2" max="8" step="1" value="{{ section.settings.columns }}" data-bcoll-density aria-label="{{ section.settings.density_label | escape }}">
         <output data-bcoll-density-out>{{ section.settings.columns }}</output>
       </label>
-      <div class="bcoll__count-{{ section.id }}">{{ collection.products_count }} ITEMS</div>
+      <button type="button" class="bcoll__refine-{{ section.id }}" data-bcoll-open-drawer>
+        {{ section.settings.refine_label }}
+      </button>
     </div>
 
   </div>
+
+  {%- if shop.metaobjects.look.values.size > 0 -%}
+    <nav class="dz-ctx dz-ctx--tr" aria-label="View">
+      <span>View</span>
+      <span class="dz-ctx__n">Products</span>
+      <span class="dz-ctx__thumbs">
+        <span class="dz-ctx__thumb is-current" title="Products">{%- if collection.products.first.featured_image -%}{{ collection.products.first.featured_image | image_url: width: 80 | image_tag: alt: 'Products' }}{%- endif -%}</span>
+        <a class="dz-ctx__thumb" href="{{ pages['looks'].url | default: '/pages/looks' }}" title="Looks">{%- assign lk_img = shop.metaobjects.look.values.first.image.value -%}{%- if lk_img != blank -%}{{ lk_img | image_url: width: 80 | image_tag: alt: 'Looks' }}{%- endif -%}</a>
+      </span>
+    </nav>
+  {%- endif -%}
 
   {%- comment -%} GRID {%- endcomment -%}
   {%- paginate collection.products by section.settings.products_per_page -%}
@@ -661,6 +714,13 @@
     {%- endif -%}
 
   {%- endpaginate -%}
+
+  {%- if c_next_h != '' -%}
+    <a class="dz-big bcoll__next-{{ section.id }}" href="{{ c_next.url }}">
+      <span class="dz-big__eyebrow">Next</span>
+      <span class="dz-big__title">{{ c_next.title }}<sup>{% if c_next.all_products_count > 0 %}{{ c_next.all_products_count | prepend: '0' | slice: -2, 2 }}{% else %}{{ section.settings.soon_label | default: 'Soon' }}{% endif %}</sup></span>
+    </a>
+  {%- endif -%}
 
   {%- comment -%} REFINE DRAWER {%- endcomment -%}
   <div class="bcoll__overlay-{{ section.id }}" data-bcoll-overlay></div>

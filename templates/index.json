@@ -1,5 +1,13 @@
 {
   "sections": {
+    "lineup": {
+      "type": "home-lineup",
+      "settings": {
+        "title": "",
+        "looks_label": "Looks",
+        "discover_label": "Discover"
+      }
+    },
     "blocks_kfqBGQ": {
       "type": "_blocks",
       "name": "Infinite scroll homepage",
@@ -89,6 +97,7 @@
     }
   },
   "order": [
+    "lineup",
     "blocks_kfqBGQ",
     "infinite_loop_zickMw"
   ]

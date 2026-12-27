@@ -1,28 +1,80 @@
 {%- comment -%}
-  Product page: "Shop the look" strip (Becane model). Reads the product's Look field (custom.look, a "look" entry):
-  thumbnails of every piece in that look (this one framed) link to each product; the look name links to the look page.
-  Renders nothing when the product has no look. No settings, no script.
+  Product page context bars (Becane model). No settings, no script.
+  1. Under the header: SHOP THE LOOK + the look's pieces (this one framed), from the product's Look field (custom.look).
+     Without a look: the collection name and this product's place in it.
+  2. Top right: PRODUCTS 05 / 23 with the previous, current and next product of the collection, so visitors step
+     through the collection without going back to the grid. The collection is the one the visitor came from,
+     else the first main-menu collection that holds this product.
+  Pass: product, collection (may be blank).
 {%- endcomment -%}
-{%- assign look = product.metafields.custom.look.value -%}
+{%- liquid
+  assign look = product.metafields.custom.look.value
+  assign coll = collection
+  if coll == blank
+    assign handles = product.collections | map: 'handle'
+    for l in linklists['main-menu'].links
+      if l.type == 'collection_link' and handles contains l.object.handle
+        assign coll = l.object
+        break
+      endif
+    endfor
+  endif
+  if coll == blank
+    assign coll = product.collections.first
+  endif
+  assign idx = 0
+  if coll != blank
+    assign sibs = coll.products
+    assign total = sibs.size
+    for p in sibs
+      if p.id == product.id
+        assign idx = forloop.index
+        assign prev_i = forloop.index0 | minus: 1
+        assign next_i = forloop.index0 | plus: 1
+      endif
+    endfor
+    if prev_i < 0
+      assign prev_i = total | minus: 1
+    endif
+    if next_i >= total
+      assign next_i = 0
+    endif
+  endif
+-%}
+
 {%- if look != blank and look.products.value.size > 0 -%}
-  <nav class="dzls" aria-label="Shop the look">
-    <a class="dzls__label" href="{{ look.system.url }}">Shop the look<span class="dzls__name">{{ look.title.value | escape }}</span></a>
-    <span class="dzls__thumbs">
+  <nav class="dz-ctx dz-ctx--under" aria-label="Shop the look">
+    <a href="{{ look.system.url }}">Shop the look <span class="dz-ctx__n">{{ look.title.value | escape }}</span></a>
+    <span class="dz-ctx__thumbs">
       {%- for p in look.products.value -%}
-        <a class="dzls__thumb{% if p.id == product.id %} is-current{% endif %}" href="{{ p.url }}" title="{{ p.title | escape }}"{% if p.id == product.id %} aria-current="page"{% endif %}>
-          {%- if p.featured_image -%}{{ p.featured_image | image_url: width: 120 | image_tag: loading: 'lazy', alt: p.title }}{%- endif -%}
+        <a class="dz-ctx__thumb{% if p.id == product.id %} is-current{% endif %}" href="{{ p.url }}" title="{{ p.title | escape }}"{% if p.id == product.id %} aria-current="page"{% endif %}>
+          {%- if p.featured_image -%}{{ p.featured_image | image_url: width: 80 | image_tag: loading: 'lazy', alt: p.title }}{%- endif -%}
         </a>
       {%- endfor -%}
     </span>
   </nav>
+{%- elsif coll != blank -%}
+  <nav class="dz-ctx dz-ctx--under" aria-label="Collection">
+    <a href="{{ coll.url }}">{{ coll.title | escape }}</a>
+  </nav>
+{%- endif -%}
+
+{%- if idx > 0 and total > 1 -%}
+  {%- assign prev = sibs[prev_i] -%}
+  {%- assign next = sibs[next_i] -%}
+  <nav class="dz-ctx dz-ctx--tr dz-ctx--prod" aria-label="Products">
+    <span>Products <span class="dz-ctx__n">{{ idx | prepend: '0' | slice: -2, 2 }} / {{ total | prepend: '0' | slice: -2, 2 }}</span></span>
+    <a class="dz-ctx__arrow" href="{{ prev.url }}" rel="prev" aria-label="Previous product">←</a>
+    <span class="dz-ctx__thumbs dz-ctx__thumbs--desk">
+      <a class="dz-ctx__thumb" href="{{ prev.url }}" title="{{ prev.title | escape }}">{%- if prev.featured_image -%}{{ prev.featured_image | image_url: width: 80 | image_tag: loading: 'lazy', alt: prev.title }}{%- endif -%}</a>
+      <span class="dz-ctx__thumb is-current">{%- if product.featured_image -%}{{ product.featured_image | image_url: width: 80 | image_tag: loading: 'lazy', alt: product.title }}{%- endif -%}</span>
+      <a class="dz-ctx__thumb" href="{{ next.url }}" title="{{ next.title | escape }}">{%- if next.featured_image -%}{{ next.featured_image | image_url: width: 80 | image_tag: loading: 'lazy', alt: next.title }}{%- endif -%}</a>
+    </span>
+    <a class="dz-ctx__arrow" href="{{ next.url }}" rel="next" aria-label="Next product">→</a>
+  </nav>
   <style>
-    .dzls { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: fit-content; max-width: 100%; margin: 0 0 20px; padding: 6px 6px 6px 12px; background: var(--dz-bar); backdrop-filter: var(--dz-glass-blur); -webkit-backdrop-filter: var(--dz-glass-blur); border-radius: var(--dz-r-ctl); }
-    .dzls__label { display: flex; gap: 10px; font-family: var(--dz-font-display); font-size: var(--dz-fs-label); letter-spacing: var(--dz-tracking-label); text-transform: uppercase; color: var(--dz-ink); text-decoration: none; white-space: nowrap; }
-    .dzls__name { color: var(--dz-grey); }
-    @media (hover: hover) { .dzls__label:hover, .dzls__label:hover .dzls__name { color: var(--dz-hover); } }
-    .dzls__thumbs { display: flex; gap: 4px; }
-    .dzls__thumb { display: block; width: 26px; height: 32px; border-radius: 2px; overflow: hidden; outline: var(--dz-border) solid transparent; outline-offset: 1px; }
-    .dzls__thumb.is-current { outline-color: var(--dz-ink); }
-    .dzls__thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    /* the image counter moves under the products bar (desktop); phones keep it where it was */
+    @media (min-width: 750px) { body [class*="bcn-img-counter-"][class] { top: calc(var(--dz-inset) + 36px); } }
+    @media (max-width: 749px) { .dz-ctx--prod { display: flex; width: 100%; justify-content: space-between; margin-top: 6px; } }
   </style>
 {%- endif -%}

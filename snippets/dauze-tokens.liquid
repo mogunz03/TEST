@@ -90,7 +90,7 @@
   html body :is(h1,h2,h3,h4,h5,h6,button,label,summary,th,nav,nav *,.dzh,.dzh *,.dzf,.dzf *,.dz-bar,.dz-bar *,
     [class*='title'],[class*='label'],[class*='price'],[class*='btn'],[class*='button'],[class*='counter'],[class*='size-pill'],
     [class*='bcart__count'],[class*='bcart__row'] *,[class*='bcart__qty'] *,[class*='bcart__continue'],[class*='bcart__set-eyebrow'],[class*='bcart__set-price'],[class*='bcart__set-row'] *,.dzls__label,.dzls__label *,.dzl__meta,.dzl__meta *,.dzl__chip *,.dzl__nav,.dzl__nav *,.dzli__card-meta,.dzli__card-meta *,[class*='bcart__item-variant'],
-    .dzs__count,.dzs__meta,.dzs__meta *,.dzs__form input,.dzs__pages,.dzs__pages *,.dzs__empty,.dz-doc__eyebrow,.dz-doc__meta,.dz-field > span) {
+    .dzs__count,.dzs__meta,.dzs__meta *,.dzs__form input,.dzs__pages,.dzs__pages *,.dzs__empty,.dz-doc__eyebrow,.dz-doc__meta,.dz-field > span,.dz-ctx,.dz-ctx *,.dz-big,.dz-big *) {
     font-family: var(--dz-font-display) !important;
   }
   html body { -webkit-font-smoothing: antialiased; }
@@ -269,6 +269,38 @@
   }
   @media (hover: hover) { .dz-btn:hover { background: var(--dz-brand); color: #fff; } }
   .dz-btn:active { background: var(--dz-brand); color: #fff; }
+
+  /* CONTEXT BARS (Becane model): small frosted bars that say where you are and what is next.
+     .dz-ctx--tr sits in the top-right corner, .dz-ctx--under right under the header box, .dz-ctx--bl bottom-left.
+     Label, a 01 / 23 counter, then thumbnails (the current one framed). */
+  .dz-ctx {
+    display: inline-flex; align-items: center; gap: 10px; max-width: calc(100vw - 2 * var(--dz-inset));
+    min-height: 30px; padding: 3px 3px 3px 10px; box-sizing: border-box;
+    background: var(--dz-bar); -webkit-backdrop-filter: var(--dz-glass-blur); backdrop-filter: var(--dz-glass-blur);
+    border-radius: var(--dz-r-ctl); color: var(--dz-ink);
+    font-family: var(--dz-font-display); font-size: var(--dz-fs-label); letter-spacing: var(--dz-tracking-label); text-transform: uppercase;
+  }
+  .dz-ctx a, a.dz-ctx { color: inherit; text-decoration: none; }
+  .dz-ctx__n { color: var(--dz-grey); margin-right: auto; }
+  .dz-ctx__thumbs { display: flex; gap: 2px; }
+  .dz-ctx__thumb { display: block; width: 18px; height: 24px; border-radius: 1px; overflow: hidden; outline: var(--dz-border) solid transparent; outline-offset: 1px; opacity: 0.55; }
+  .dz-ctx__thumb.is-current { outline-color: var(--dz-ink); opacity: 1; }
+  .dz-ctx__thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .dz-ctx__arrow { padding: 0 6px; color: var(--dz-grey); }
+  .dz-ctx--tr { position: fixed; z-index: 1900; top: var(--dz-inset); right: var(--dz-inset); }
+  .dz-ctx--under { position: fixed; z-index: 1900; top: calc(var(--dz-header-bottom, 78px) + 6px); left: var(--dz-inset); }
+  .dz-ctx--bl { position: fixed; z-index: 1900; bottom: var(--dz-inset); left: var(--dz-inset); }
+  @media (hover: hover) { .dz-ctx a:hover, .dz-ctx a:hover .dz-ctx__n { color: var(--dz-hover); } .dz-ctx__thumb:hover { opacity: 1; } }
+  /* NEXT link (Becane model): small eyebrow, the next destination in large display type, its count raised */
+  .dz-big { display: block; padding: 28px 0 8px; border-top: var(--dz-border) solid var(--dz-divider); color: var(--dz-ink); text-decoration: none; }
+  .dz-big__eyebrow { display: block; margin-bottom: 6px; font-size: var(--dz-fs-label); letter-spacing: var(--dz-tracking-label); text-transform: uppercase; }
+  .dz-big__title { display: inline-block; font-size: clamp(32px, 4.4vw, 68px); line-height: 1; text-transform: uppercase; }
+  .dz-big__title sup { margin-left: 8px; font-size: var(--dz-fs-label); letter-spacing: var(--dz-tracking-label); vertical-align: top; color: var(--dz-grey); }
+  @media (hover: hover) { .dz-big:hover .dz-big__title { color: var(--dz-hover); } }
+  @media (max-width: 749px) {
+    .dz-ctx--tr, .dz-ctx--under { position: static; }
+    .dz-ctx__thumbs--desk { display: none; }
+  }
 
   /* Shopify's own policy pages (/policies/...): same column, same title, same prose */
   {%- if request.page_type == 'policy' %}
