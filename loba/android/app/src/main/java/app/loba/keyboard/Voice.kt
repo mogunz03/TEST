@@ -3,6 +3,8 @@ package app.loba.keyboard
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
@@ -24,10 +26,24 @@ class Voice(private val context: Context, private val events: Events) {
         fun onFinal(text: String)
         fun onProblem(message: String)
         fun onIdle()
+        /** How loud the voice is, 0 (silent) to 1 (loud). Default: ignored. */
+        fun onLevel(level: Float) {}
     }
 
     private var recognizer: SpeechRecognizer? = null
-    private var lastPartial = ""
+    private val main = Handler(Looper.getMainLooper())
+    private var currentLang = ""
+
+    /** The user is still in a session: tap to stop, not the pause in their speech. */
+    private var wanted = false
+    /** The recogniser is listening right now. */
+    private var listening = false
+    /** Phrases finished so far in this session, joined with spaces. */
+    private val done = StringBuilder()
+    /** The phrase being heard now. */
+    private var partial = ""
+    private var stopGuard: Runnable? = null
+
     var active = false
         private set
 
@@ -36,9 +52,9 @@ class Voice(private val context: Context, private val events: Events) {
         putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
         putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
         putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
-        // Give people time to think between phrases before it stops itself.
-        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L)
-        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L)
+        // Long pauses are fine: the session keeps going until the user taps stop.
+        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 15000L)
+        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 10000L)
     }
 
     fun start(lang: String) {
@@ -47,13 +63,26 @@ class Voice(private val context: Context, private val events: Events) {
             events.onProblem(context.getString(R.string.no_offline, langOf(lang).name))
             return
         }
+        currentLang = lang
+        done.clear()
+        partial = ""
+        wanted = true
+        active = true
         val r = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
         recognizer = r
-        lastPartial = ""
         r.setRecognitionListener(object : RecognitionListener {
-            override fun onReadyForSpeech(params: Bundle?) = events.onListening()
+            override fun onReadyForSpeech(params: Bundle?) {
+                listening = true
+                events.onListening()
+            }
+
             override fun onBeginningOfSpeech() {}
-            override fun onRmsChanged(rmsdB: Float) {}
+
+            override fun onRmsChanged(rmsdB: Float) {
+                // Typical speech sits between about 0 and 10 dB.
+                events.onLevel(((rmsdB + 2f) / 12f).coerceIn(0f, 1f))
+            }
+
             override fun onBufferReceived(buffer: ByteArray?) {}
             override fun onEndOfSpeech() {}
             override fun onEvent(eventType: Int, params: Bundle?) {}
@@ -64,53 +93,104 @@ class Voice(private val context: Context, private val events: Events) {
                     ?.firstOrNull()
                     .orEmpty()
                 if (text.isNotBlank()) {
-                    lastPartial = text
-                    events.onPartial(text)
+                    partial = text
+                    events.onPartial(joined())
                 }
             }
 
             override fun onResults(results: Bundle?) {
+                listening = false
                 val text = results
                     ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     ?.firstOrNull()
                     .orEmpty()
-                    .ifBlank { lastPartial }
-                finish()
-                if (text.isNotBlank()) events.onFinal(text)
-                else events.onProblem(context.getString(R.string.no_speech))
+                    .ifBlank { partial }
+                commitPhrase(text)
+                afterPhrase()
             }
 
             override fun onError(error: Int) {
-                val partial = lastPartial
-                finish()
-                // Stopped early but something was heard: keep it.
-                if (partial.isNotBlank() &&
-                    (error == SpeechRecognizer.ERROR_NO_MATCH ||
+                listening = false
+                val heard = partial
+                partial = ""
+                if (heard.isNotBlank()) commitPhrase(heard)
+                // Silence or no match just ends this phrase. Keep going while the user is in the session.
+                if (wanted && (error == SpeechRecognizer.ERROR_NO_MATCH ||
                         error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT ||
-                        error == SpeechRecognizer.ERROR_CLIENT)
+                        error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY)
                 ) {
-                    events.onFinal(partial)
+                    afterPhrase(delayMs = 250L)
                     return
                 }
-                events.onProblem(messageFor(error, lang))
+                wanted = false
+                val text = joined()
+                if (text.isNotBlank()) events.onFinal(text) else events.onProblem(messageFor(error, currentLang))
+                finish()
             }
         })
-        active = true
-        r.startListening(intentFor(lang))
+        listen()
     }
 
-    /** Stop listening and deliver what was said. */
+    private fun listen() {
+        recognizer?.startListening(intentFor(currentLang))
+    }
+
+    private fun commitPhrase(text: String) {
+        if (text.isNotBlank()) {
+            if (done.isNotEmpty()) done.append(' ')
+            done.append(text.trim())
+        }
+        partial = ""
+    }
+
+    private fun joined(): String = done.toString().trim()
+
+    /** Start the next phrase while the session is open; otherwise deliver and finish. */
+    private fun afterPhrase(delayMs: Long = 0L) {
+        stopGuard?.let { main.removeCallbacks(it) }
+        stopGuard = null
+        if (wanted) {
+            events.onPartial(joined())
+            main.postDelayed({ if (wanted) listen() }, delayMs)
+        } else {
+            deliver()
+        }
+    }
+
+    private fun deliver() {
+        val text = joined()
+        if (text.isNotBlank()) events.onFinal(text)
+        else events.onProblem(context.getString(R.string.no_speech))
+        finish()
+    }
+
+    /** Tap to stop: finish the phrase being heard, then deliver everything. */
     fun stop() {
-        recognizer?.stopListening()
+        if (!active) return
+        wanted = false
+        if (listening) {
+            recognizer?.stopListening()
+            // Safety net: if Android never answers, deliver what we have.
+            val guard = Runnable { if (active) deliver() }
+            stopGuard = guard
+            main.postDelayed(guard, 3000L)
+        } else {
+            deliver()
+        }
     }
 
     /** Stop listening and throw it away. */
     fun cancel() {
+        wanted = false
         recognizer?.cancel()
         finish()
     }
 
     private fun finish() {
+        stopGuard?.let { main.removeCallbacks(it) }
+        stopGuard = null
+        wanted = false
+        listening = false
         active = false
         recognizer?.destroy()
         recognizer = null

@@ -7,7 +7,9 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Rect
+import android.animation.ValueAnimator
 import android.graphics.Typeface
+import android.view.animation.AccelerateDecelerateInterpolator
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
 import android.os.Handler
@@ -181,6 +183,28 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
         }
     }
 
+    /** A slow breath while the mic is open; the level from the voice adds to it. */
+    private var breath = 1f
+    private var level = 0f
+    private val breathing: ValueAnimator = ValueAnimator.ofFloat(1f, 1.08f).apply {
+        duration = 900
+        repeatCount = ValueAnimator.INFINITE
+        repeatMode = ValueAnimator.REVERSE
+        interpolator = AccelerateDecelerateInterpolator()
+        addUpdateListener {
+            breath = it.animatedValue as Float
+            applyScale()
+        }
+    }
+
+    private fun applyScale() {
+        // Speech pushes the button out a little more than the breath alone.
+        val s = breath + 0.12f * level
+        micKey.scaleX = s
+        micKey.scaleY = s
+    }
+
+    /** The mic is open: the screen stays on, the button breathes and responds to the voice. */
     fun setListening(on: Boolean) {
         micKey.background = rounded(
             if (on) R.color.steel else R.color.raised,
@@ -190,6 +214,21 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
         micKey.imageTintList = ColorStateList.valueOf(color(if (on) R.color.void_ else R.color.ink))
         status.setTextColor(color(if (on) R.color.ink else R.color.soft))
         if (!on && status.text == context.getString(R.string.listening)) status.text = ""
+        keepScreenOn = on
+        if (on) {
+            if (!breathing.isStarted) breathing.start()
+        } else {
+            breathing.cancel()
+            breath = 1f
+            level = 0f
+            applyScale()
+        }
+    }
+
+    /** Loudness of the voice, 0 to 1, from the recogniser. Smoothed so it moves, not jitters. */
+    fun setLevel(to: Float) {
+        level += (to - level) * 0.35f
+        applyScale()
     }
 
     fun setStatus(text: String) {

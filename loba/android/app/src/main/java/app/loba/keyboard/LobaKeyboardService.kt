@@ -400,6 +400,10 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
         view?.setStatus(getString(R.string.listening))
     }
 
+    override fun onLevel(level: Float) {
+        view?.setLevel(level)
+    }
+
     override fun onPartial(text: String) {
         view?.setStatus(text)
     }
