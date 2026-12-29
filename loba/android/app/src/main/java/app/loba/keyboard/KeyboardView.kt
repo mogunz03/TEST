@@ -92,6 +92,21 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
     /** The navigation bar's height at the bottom of the screen (gesture bar or buttons). */
     private var navBottom = 0
 
+    /** A slow breath while the mic is open; the level from the voice adds to it. */
+    // Declared before init: init calls setListening(), which uses these.
+    private var breath = 1f
+    private var level = 0f
+    private val breathing: ValueAnimator = ValueAnimator.ofFloat(1f, 1.08f).apply {
+        duration = 900
+        repeatCount = ValueAnimator.INFINITE
+        repeatMode = ValueAnimator.REVERSE
+        interpolator = AccelerateDecelerateInterpolator()
+        addUpdateListener {
+            breath = it.animatedValue as Float
+            applyScale()
+        }
+    }
+
     init {
         orientation = VERTICAL
         setBackgroundColor(color(R.color.base))
@@ -180,23 +195,6 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
         if (next != shift) {
             shift = next
             build()
-        }
-    }
-
-    /** A slow breath while the mic is open; the level from the voice adds to it. */
-    private var breath = 1f
-    private var level = 0f
-    // Lazy: the init block calls setListening() before later properties are set up.
-    private val breathing: ValueAnimator by lazy {
-        ValueAnimator.ofFloat(1f, 1.08f).apply {
-        duration = 900
-        repeatCount = ValueAnimator.INFINITE
-        repeatMode = ValueAnimator.REVERSE
-        interpolator = AccelerateDecelerateInterpolator()
-        addUpdateListener {
-            breath = it.animatedValue as Float
-            applyScale()
-        }
         }
     }
 
