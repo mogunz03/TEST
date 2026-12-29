@@ -32,6 +32,18 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
     /** (what was typed, what it became) right after an autocorrect, for undo. */
     private var autocorrected: Pair<String, String>? = null
     private val loader = Executors.newSingleThreadExecutor()
+
+    /**
+     * Run [task] in the background. If the keyboard is already closing, the
+     * worker has stopped and the task is dropped: it must never crash the service.
+     */
+    private fun background(task: () -> Unit) {
+        try {
+            loader.execute(task)
+        } catch (e: java.util.concurrent.RejectedExecutionException) {
+            // The keyboard is closing. Nothing to do.
+        }
+    }
     /** The last glided word, so a suggestion can replace it. */
     private var lastGlide: String? = null
 
@@ -47,7 +59,7 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
         super.onCreate()
         prefs = Prefs(this)
         voice = Voice(this, this)
-        loader.execute { learned.load() }
+        background { learned.load() }
     }
 
     override fun onCreateInputView(): View {
@@ -73,7 +85,7 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
 
     private fun warm(list: String) {
         if (decoders.containsKey(list)) return
-        loader.execute {
+        background {
             val words = assets.open("words_$list.txt").bufferedReader().useLines { lines ->
                 lines.mapNotNull { line ->
                     val sp = line.lastIndexOf(' ')
@@ -106,13 +118,15 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
 
     override fun onFinishInputView(finishingInput: Boolean) {
         if (voice.active) voice.cancel()
-        loader.execute { learned.save() }
+        background { learned.save() }
         super.onFinishInputView(finishingInput)
     }
 
     override fun onDestroy() {
         voice.release()
-        loader.shutdownNow()
+        // Save what was learned while the worker can still run, then stop it.
+        loader.execute { learned.save() }
+        loader.shutdown()
         super.onDestroy()
     }
 
@@ -147,7 +161,7 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
         previousWord = w
         if (learning && ++commitsSinceSave >= 10) {
             commitsSinceSave = 0
-            loader.execute { learned.save() }
+            background { learned.save() }
         }
     }
 
