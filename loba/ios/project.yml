@@ -16,6 +16,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.loba.ios
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: Apple Distribution
         PROVISIONING_PROFILE_SPECIFIER: LOBA iPhone App Store
@@ -26,8 +27,21 @@ targets:
         CFBundleShortVersionString: "0.1"
         CFBundleVersion: "${BUILD_NUMBER}"
         UILaunchScreen: {}
+        # iPad multitasking needs every orientation, or App Store Connect rejects the upload.
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
         NSMicrophoneUsageDescription: "L.O.B.A listens only while you hold the mic key on the keyboard, and turns speech into text on your iPhone."
         NSSpeechRecognitionUsageDescription: "L.O.B.A turns your speech into text on your iPhone. Nothing is sent anywhere."
+        # Export compliance: no non-exempt encryption (speech stays on the phone). TestFlight stops asking.
+        ITSAppUsesNonExemptEncryption: false
     dependencies:
       - target: LOBAKeyboard
         embed: true
@@ -54,3 +68,11 @@ targets:
             IsASCIICapable: false
             PrimaryLanguage: en-US
             RequestsOpenAccess: true
+schemes:
+  # Shared, so Xcode Cloud can see it. Same build as the GitHub Action's -scheme LOBA.
+  LOBA:
+    build:
+      targets:
+        LOBA: all
+    archive:
+      config: Release
