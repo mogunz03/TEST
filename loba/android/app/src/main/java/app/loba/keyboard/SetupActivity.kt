@@ -8,6 +8,9 @@ import android.os.Handler
 import android.os.Looper
 import android.view.animation.LinearInterpolator
 import android.widget.FrameLayout
+import android.animation.LayoutTransition
+import android.content.res.ColorStateList
+import android.graphics.drawable.RippleDrawable
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -139,44 +142,60 @@ class SetupActivity : Activity() {
 
     // --- screen --------------------------------------------------------------------
 
+    /** Sections open right now, by key, so a re-render keeps them open. */
+    private val opened = HashSet<String>()
+    /** While true, the builders draw flat inside a section, not as separate cards. */
+    private var flatCards = false
+
     private fun render() {
         content.removeAllViews()
 
-        // Header: the mark, the name, one line on what it is.
-        content.addView(ImageView(this).apply {
-            setImageResource(R.drawable.ic_launcher_foreground)
-            background = rounded(R.color.void_, 16f, R.color.line)
-        }, LinearLayout.LayoutParams(px(56f), px(56f)))
-        content.addView(text(getString(R.string.setup_title), 26f, R.color.ink, bold = true), lp(top = 16f))
-        content.addView(text(getString(R.string.setup_lede), 15f, R.color.soft), lp(top = 6f))
-        sponsor()
+        // Title first and large, like a settings screen: the name, nothing more.
+        content.addView(
+            ImageView(this).apply {
+                setImageResource(R.drawable.ic_launcher_foreground)
+                background = rounded(R.color.void_, 14f, R.color.line)
+                setPadding(px(6f), px(6f), px(6f), px(6f))
+            },
+            LinearLayout.LayoutParams(px(48f), px(48f)),
+        )
+        content.addView(text(getString(R.string.settings_title), 32f, R.color.ink, bold = true), lp(top = 14f))
 
         val steps = listOf(enabled(), chosen(), micAllowed())
-        val done = steps.count { it }
-        content.addView(
-            text(getString(R.string.progress, done, steps.size), 12.5f, if (done == steps.size) R.color.ok else R.color.faint),
-            lp(top = 18f),
-        )
+        group {
+            row(
+                R.drawable.ic_keyboard, getString(R.string.step_enable),
+                if (steps[0]) getString(R.string.row_on) else getString(R.string.step_enable_note),
+                if (steps[0]) R.drawable.ic_done else R.drawable.ic_chevron,
+            ) { startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) }
+            row(
+                R.drawable.ic_keyboard, getString(R.string.step_switch),
+                if (steps[1]) getString(R.string.row_on) else getString(R.string.step_switch_note),
+                if (steps[1]) R.drawable.ic_done else R.drawable.ic_chevron,
+            ) { if (steps[0]) imm().showInputMethodPicker() }
+            row(
+                R.drawable.ic_mic, getString(R.string.step_mic),
+                if (steps[2]) getString(R.string.row_on) else getString(R.string.step_mic_note),
+                if (steps[2]) R.drawable.ic_done else R.drawable.ic_chevron,
+            ) { requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1) }
+        }
 
-        step(1, getString(R.string.step_enable), getString(R.string.step_enable_note), steps[0],
-            getString(R.string.step_enable_action), ready = true) {
-            startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
+        group {
+            section("languages", R.drawable.ic_globe, getString(R.string.row_languages),
+                prefs.languages.joinToString(", ") { langOf(it).name }) { languages() }
+            section("vibration", R.drawable.ic_vibrate, getString(R.string.row_vibration),
+                if (prefs.haptics == 0) getString(R.string.look_off) else getString(R.string.row_level, prefs.haptics)) { vibration() }
+            section("look", R.drawable.ic_palette, getString(R.string.row_look), getString(R.string.row_look_note)) { looks() }
         }
-        step(2, getString(R.string.step_switch), getString(R.string.step_switch_note), steps[1],
-            getString(R.string.step_switch_action), ready = steps[0]) {
-            imm().showInputMethodPicker()
-        }
-        step(3, getString(R.string.step_mic), getString(R.string.step_mic_note), steps[2],
-            getString(R.string.step_mic_action), ready = true) {
-            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1)
-        }
-        languages()
-        vibration()
-        looks()
-        learning()
-        tips()
 
-        content.addView(text(getString(R.string.try_it), 12.5f, R.color.faint, bold = true), lp(top = 28f))
+        group {
+            section("learning", R.drawable.ic_book, getString(R.string.row_learning), getString(R.string.row_learning_note)) { learning() }
+            section("tips", R.drawable.ic_tune, getString(R.string.row_tips), getString(R.string.row_tips_note)) { tips() }
+        }
+
+        sponsor()
+
+        content.addView(text(getString(R.string.try_it), 13f, R.color.faint, bold = true), lp(top = 26f))
         content.addView(EditText(this).apply {
             hint = getString(R.string.try_hint)
             setHintTextColor(color(R.color.faint))
@@ -184,49 +203,102 @@ class SetupActivity : Activity() {
             textSize = 16f
             minLines = 3
             gravity = Gravity.TOP
-            background = rounded(R.color.card, 14f, R.color.line)
+            background = rounded(R.color.card, 20f, R.color.line)
             setPadding(px(16f), px(14f), px(16f), px(14f))
         }, lp(top = 8f))
 
-        content.addView(text(getString(R.string.credits), 11.5f, R.color.faint), lp(top = 28f))
+        content.addView(text(getString(R.string.credits), 11.5f, R.color.faint), lp(top = 26f))
+    }
+
+    /** One grouped block of rows on a single surface, like Gboard's settings groups. */
+    private fun group(build: LinearLayout.() -> Unit) {
+        val g = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(R.color.card, 20f, R.color.line)
+            clipToOutline = true
+            layoutTransition = LayoutTransition()
+        }
+        g.build()
+        content.addView(g, lp(top = 16f))
+    }
+
+    /** A row: icon, title, one line of what it is, and an optional trailing icon. Returns the trailing icon. */
+    private fun LinearLayout.row(icon: Int, title: String, subtitle: String?, trailing: Int?, onTap: () -> Unit): ImageView? {
+        var end: ImageView? = null
+        addView(
+            LinearLayout(this@SetupActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(px(18f), px(16f), px(18f), px(16f))
+                // The press ripple shows the row is a control, before anything happens.
+                foreground = RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), null, null)
+                setOnClickListener { onTap() }
+                addView(
+                    ImageView(this@SetupActivity).apply {
+                        setImageResource(icon)
+                        imageTintList = ColorStateList.valueOf(color(R.color.soft))
+                    },
+                    LinearLayout.LayoutParams(px(24f), px(24f)).apply { marginEnd = px(18f) },
+                )
+                addView(
+                    LinearLayout(this@SetupActivity).apply {
+                        orientation = LinearLayout.VERTICAL
+                        addView(text(title, 16f, R.color.ink))
+                        if (subtitle != null) addView(text(subtitle, 13f, R.color.soft), lp(top = 2f))
+                    },
+                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
+                )
+                if (trailing != null) {
+                    val chev = ImageView(this@SetupActivity).apply {
+                        setImageResource(trailing)
+                        imageTintList = ColorStateList.valueOf(color(R.color.faint))
+                    }
+                    addView(chev, LinearLayout.LayoutParams(px(20f), px(20f)))
+                    end = chev
+                }
+            },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT),
+        )
+        return end
+    }
+
+    /**
+     * A row that opens its detail in place. The chevron turns to show it is open,
+     * and the group's layout transition animates the detail in and out.
+     */
+    private fun LinearLayout.section(key: String, icon: Int, title: String, subtitle: String, build: () -> Unit) {
+        val detail = LinearLayout(this@SetupActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(px(4f), 0, px(4f), px(10f))
+            visibility = if (key in opened) View.VISIBLE else View.GONE
+        }
+        var chevron: ImageView? = null
+        chevron = row(icon, title, subtitle, R.drawable.ic_chevron) {
+            val nowOpen = key !in opened
+            if (nowOpen) opened.add(key) else opened.remove(key)
+            detail.visibility = if (nowOpen) View.VISIBLE else View.GONE
+            chevron?.animate()?.rotation(if (nowOpen) 90f else 0f)?.setDuration(180L)?.start()
+        }
+        chevron?.rotation = if (key in opened) 90f else 0f
+
+        // The existing controls draw into the detail, flat inside the section.
+        val outer = content
+        content = detail
+        flatCards = true
+        build()
+        flatCards = false
+        content = outer
+        addView(detail, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     }
 
     private fun card(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        background = rounded(R.color.card, 16f, R.color.line)
-        setPadding(px(18f), px(16f), px(18f), px(16f))
-    }
-
-    private fun step(n: Int, title: String, note: String, done: Boolean, action: String, ready: Boolean, onAction: () -> Unit) {
-        val c = card()
-        val head = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        val badge: View = if (done) {
-            ImageView(this).apply {
-                setImageResource(R.drawable.ic_done)
-                imageTintList = android.content.res.ColorStateList.valueOf(color(R.color.ok))
-                setPadding(px(4f), px(4f), px(4f), px(4f))
-                background = rounded(R.color.raised, 13f, R.color.ok)
-            }
+        if (flatCards) {
+            setPadding(px(14f), px(6f), px(14f), px(6f))
         } else {
-            text("$n", 13f, R.color.soft, bold = true).apply {
-                gravity = Gravity.CENTER
-                background = rounded(R.color.raised, 13f, R.color.line_strong)
-            }
+            background = rounded(R.color.card, 16f, R.color.line)
+            setPadding(px(18f), px(16f), px(18f), px(16f))
         }
-        head.addView(badge, LinearLayout.LayoutParams(px(26f), px(26f)))
-        head.addView(
-            text(title, 16f, if (done) R.color.soft else R.color.ink, bold = true),
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = px(12f) },
-        )
-        c.addView(head)
-        if (!done) {
-            c.addView(text(note, 13.5f, R.color.soft), lp(top = 8f))
-            c.addView(pill(action, primary = ready, enabled = ready, onClick = onAction), lp(top = 14f, wrap = true))
-        }
-        content.addView(c, lp(top = 12f))
     }
 
     private fun languages() {

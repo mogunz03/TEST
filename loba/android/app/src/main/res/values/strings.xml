@@ -79,4 +79,15 @@
     <string name="emoji_search">Search emoji, like happy or heart</string>
     <string name="emoji_none">No emoji match that</string>
     <string name="emoji_open">Emoji</string>
+    <string name="settings_title">LOBA settings</string>
+    <string name="row_on">On</string>
+    <string name="row_languages">Languages</string>
+    <string name="row_vibration">Key vibration</string>
+    <string name="row_level">Strength %d of 5</string>
+    <string name="row_look">Keyboard look</string>
+    <string name="row_look_note">Emoji bar, number row, background</string>
+    <string name="row_learning">Typing memory</string>
+    <string name="row_learning_note">Kept on this phone only</string>
+    <string name="row_tips">Tips</string>
+    <string name="row_tips_note">How to use the keyboard</string>
 </resources>
