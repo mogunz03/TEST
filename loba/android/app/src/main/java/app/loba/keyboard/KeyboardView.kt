@@ -55,6 +55,8 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
         /** A glide's path in key widths, for the service to decode and type. */
         fun glide(path: List<Glide.Pt>, capitalise: Boolean)
         fun pickSuggestion(word: String)
+        /** A clipboard action from the editor: android.R.id.copy, cut, paste or selectAll. */
+        fun clipboard(action: Int)
     }
 
     private enum class Shift { OFF, ONCE, LOCKED }
@@ -78,6 +80,26 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
     private val status = TextView(context)
     private val suggestions = LinearLayout(context)
     private val micKey = ImageView(context)
+    private val bigMic = ImageView(context)
+    private val voiceHint = TextView(context)
+    private val voiceLang = TextView(context)
+    private val clipKey = TextView(context)
+    private val emojiBar = HorizontalScrollView(context)
+    private val emojiRow = LinearLayout(context)
+    private val pages = FrameLayout(context)
+    private val voicePage = LinearLayout(context)
+    private val clipPage = LinearLayout(context)
+    private val clipHint = TextView(context)
+    private val clipScroll = HorizontalScrollView(context)
+    private val clipRow = LinearLayout(context)
+
+    private enum class Page { KEYS, VOICE, CLIP }
+    private var page = Page.KEYS
+    private var emojiOn = true
+    private var numberOn = false
+    /** Height of the digit row above the letters, so glide maps rows correctly. */
+    private var letterOffset = 0
+    private var category = 0
     private val area = KeyArea(context)
     private val rows = LinearLayout(context)
     private val registry = ArrayList<Key>()
@@ -154,6 +176,20 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
             setImageResource(R.drawable.ic_mic)
             scaleType = ImageView.ScaleType.CENTER
             contentDescription = context.getString(R.string.mic)
+            background = rounded(R.color.raised, 14f, R.color.line_strong)
+            setOnClickListener {
+                buzz()
+                showPage(if (page == Page.VOICE) Page.KEYS else Page.VOICE)
+            }
+        }
+        stylePill(clipKey) { showPage(if (page == Page.CLIP) Page.KEYS else Page.CLIP) }.apply {
+            text = context.getString(R.string.clip)
+            contentDescription = text
+        }
+        bigMic.apply {
+            setImageResource(R.drawable.ic_mic)
+            scaleType = ImageView.ScaleType.CENTER
+            contentDescription = context.getString(R.string.mic)
             setOnClickListener {
                 buzz()
                 keys.mic()
@@ -162,14 +198,29 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
         strip.addView(langChip, LayoutParams(LayoutParams.WRAP_CONTENT, px(32f)))
         strip.addView(status, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         strip.addView(suggestions, LayoutParams(0, px(44f), 1f))
-        strip.addView(micKey, LayoutParams(px(76f), px(40f)))
+        strip.addView(clipKey, LayoutParams(px(52f), px(40f)).apply { marginEnd = px(4f) })
+        strip.addView(micKey, LayoutParams(px(56f), px(40f)))
         addView(strip)
+
+        emojiBar.isHorizontalScrollBarEnabled = false
+        emojiRow.orientation = HORIZONTAL
+        emojiRow.gravity = Gravity.CENTER_VERTICAL
+        emojiRow.setPadding(px(4f), 0, px(4f), 0)
+        emojiBar.addView(emojiRow)
+        addView(emojiBar, LayoutParams(LayoutParams.MATCH_PARENT, px(44f)))
+        buildEmojiRow()
 
         rows.orientation = VERTICAL
         // The key area is exactly as tall as its rows. (A full-size overlay
         // child here once let it grow to half the screen.)
         area.addView(rows, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
-        addView(area, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        pages.addView(area, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+        buildVoicePage()
+        buildClipPage()
+        pages.addView(voicePage, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+        pages.addView(clipPage, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+        addView(pages, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        showPage(Page.KEYS)
         setListening(false)
         build()
     }
@@ -179,6 +230,8 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
     fun setLanguage(lang: Lang) {
         langChip.text = lang.short
         langChip.contentDescription = lang.name
+        voiceLang.text = lang.short
+        voiceLang.contentDescription = lang.name
         spaceLabel = lang.name
         build()
     }
@@ -201,18 +254,20 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
     private fun applyScale() {
         // Speech pushes the button out a little more than the breath alone.
         val s = breath + 0.12f * level
-        micKey.scaleX = s
-        micKey.scaleY = s
+        bigMic.scaleX = s
+        bigMic.scaleY = s
     }
 
     /** The mic is open: the screen stays on, the button breathes and responds to the voice. */
     fun setListening(on: Boolean) {
-        micKey.background = rounded(
+        bigMic.background = rounded(
             if (on) R.color.steel else R.color.raised,
-            20f,
+            42f,
             if (on) R.color.steel else R.color.line_strong,
         )
-        micKey.imageTintList = ColorStateList.valueOf(color(if (on) R.color.void_ else R.color.ink))
+        bigMic.imageTintList = ColorStateList.valueOf(color(if (on) R.color.void_ else R.color.ink))
+        micKey.imageTintList = ColorStateList.valueOf(color(if (on) R.color.steel else R.color.ink))
+        voiceHint.text = context.getString(if (on) R.string.voice_finish else R.string.voice_tap)
         status.setTextColor(color(if (on) R.color.ink else R.color.soft))
         if (!on && status.text == context.getString(R.string.listening)) status.text = ""
         keepScreenOn = on
@@ -235,6 +290,9 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
     fun setStatus(text: String) {
         showSuggestions(emptyList())
         status.text = text
+        // While listening, the panel shows what is being heard; otherwise the prompt.
+        if (text.isNotEmpty()) voiceHint.text = text
+        else voiceHint.text = context.getString(if (keepScreenOn) R.string.voice_finish else R.string.voice_tap)
     }
 
     /**
@@ -287,7 +345,9 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
         rows.removeAllViews()
         registry.clear()
         val upper = shift != Shift.OFF
+        letterOffset = if (numberOn && !symbols) px(52f) else 0
         if (!symbols) {
+            if (numberOn) rows.addView(row("1234567890".map { charKey(it, false) }))
             rows.addView(row("qwertyuiop".map { charKey(it, upper) }))
             rows.addView(row("asdfghjkl".map { charKey(it, upper) }, inset = 0.5f))
             rows.addView(row(listOf(shiftKey()) + "zxcvbnm".map { charKey(it, upper) } + deleteKey()))
@@ -503,7 +563,7 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
         /** A touch point in the decoder's units: key widths, rows ROW apart. */
         private fun unit(x: Float, y: Float): Glide.Pt {
             val rowH = (rows.getChildAt(0)?.height ?: px(52f)).toFloat()
-            return Glide.Pt((x - rows.left) / keyWidth(), (y - rows.top) / rowH * Glide.ROW)
+            return Glide.Pt((x - rows.left) / keyWidth(), (y - rows.top - letterOffset) / rowH * Glide.ROW)
         }
 
         /** The finger this gesture follows; a newer finger takes over. */
@@ -681,6 +741,203 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
         setColor(color(fill))
         cornerRadius = radius * dp
         if (stroke != null) setStroke(px(1f), color(stroke))
+    }
+
+    // --- pages, emoji, clipboard and look ----------------------------------------
+
+    /** Show one page: the keys, the voice panel or the clipboard panel. */
+    private fun showPage(p: Page) {
+        page = p
+        area.visibility = if (p == Page.KEYS) VISIBLE else GONE
+        voicePage.visibility = if (p == Page.VOICE) VISIBLE else GONE
+        clipPage.visibility = if (p == Page.CLIP) VISIBLE else GONE
+        emojiBar.visibility = if (p == Page.KEYS && emojiOn) VISIBLE else GONE
+    }
+
+    /** Settings from the setup screen, applied each time the keyboard opens. */
+    fun applySettings(emoji: Boolean, numbers: Boolean, glass: Boolean) {
+        emojiOn = emoji
+        numberOn = numbers
+        if (glass) background = glassBoard() else setBackgroundColor(color(R.color.base))
+        build()
+        showPage(Page.KEYS)
+    }
+
+    /** Glass: a see-through board with a hairline edge. Keys stay solid so they read. */
+    private fun glassBoard() = GradientDrawable().apply {
+        setColor((0xC8 shl 24) or (color(R.color.base) and 0x00FFFFFF))
+        setStroke(px(1f), 0x33FFFFFF)
+    }
+
+    /**
+     * One category at a time, so only its emoji exist as views. Tapping the
+     * first button moves to the next category.
+     */
+    private fun buildEmojiRow() {
+        emojiRow.removeAllViews()
+        val group = Emoji.groups[category]
+        emojiRow.addView(
+            TextView(context).apply {
+                text = group.icon
+                textSize = 18f
+                gravity = Gravity.CENTER
+                background = rounded(R.color.raised, 12f, R.color.line_strong)
+                contentDescription = group.name
+                setOnClickListener {
+                    buzz()
+                    category = (category + 1) % Emoji.groups.size
+                    buildEmojiRow()
+                }
+            },
+            LayoutParams(px(42f), px(36f)).apply { marginEnd = px(6f) },
+        )
+        for (e in group.emojis) {
+            // No typeface set: the phone's own emoji font draws these.
+            emojiRow.addView(
+                TextView(context).apply {
+                    text = e
+                    textSize = 24f
+                    gravity = Gravity.CENTER
+                    setOnClickListener {
+                        buzz()
+                        keys.text(e)
+                    }
+                },
+                LayoutParams(px(42f), px(40f)),
+            )
+        }
+        emojiBar.scrollTo(0, 0)
+    }
+
+    /** Recent copies, newest first. Kept in memory only; the service supplies them. */
+    fun setClips(list: List<String>) {
+        clipRow.removeAllViews()
+        val empty = list.isEmpty()
+        clipHint.visibility = if (empty) VISIBLE else GONE
+        clipScroll.visibility = if (empty) GONE else VISIBLE
+        for (c in list) {
+            clipRow.addView(
+                TextView(context).apply {
+                    text = c.replace('\n', ' ')
+                    setTextColor(color(R.color.ink))
+                    textSize = 14f
+                    maxLines = 1
+                    maxWidth = px(180f)
+                    ellipsize = TextUtils.TruncateAt.END
+                    gravity = Gravity.CENTER_VERTICAL
+                    background = rounded(R.color.raised, 12f, R.color.line_strong)
+                    setPadding(px(12f), 0, px(12f), 0)
+                    setOnClickListener {
+                        buzz()
+                        keys.text(c)
+                    }
+                },
+                LayoutParams(LayoutParams.WRAP_CONTENT, px(36f)).apply { marginEnd = px(6f) },
+            )
+        }
+    }
+
+    /** A small rounded text control in the strip and on the panels. */
+    private fun stylePill(v: TextView, onTap: () -> Unit): TextView = v.apply {
+        setTextColor(color(R.color.ink))
+        textSize = 13f
+        typeface = Typeface.DEFAULT_BOLD
+        gravity = Gravity.CENTER
+        background = rounded(R.color.raised, 14f, R.color.line_strong)
+        setPadding(px(12f), px(6f), px(12f), px(6f))
+        setOnClickListener {
+            buzz()
+            onTap()
+        }
+    }
+
+    /** Typeless-style: language and back at the top, one big mic, then return, enter and delete. */
+    private fun buildVoicePage() {
+        voicePage.orientation = VERTICAL
+        voicePage.gravity = Gravity.CENTER_HORIZONTAL
+        val top = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(px(4f), px(4f), px(4f), 0)
+            addView(
+                stylePill(TextView(context)) { showPage(Page.KEYS) }.apply { text = context.getString(R.string.abc) },
+                LayoutParams(LayoutParams.WRAP_CONTENT, px(32f)),
+            )
+            addView(View(context), LayoutParams(0, px(32f), 1f))
+            addView(
+                stylePill(voiceLang) { keys.language() },
+                LayoutParams(LayoutParams.WRAP_CONTENT, px(32f)),
+            )
+        }
+        voicePage.addView(top, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        voiceHint.apply {
+            textSize = 14f
+            setTextColor(color(R.color.soft))
+            gravity = Gravity.CENTER
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        voicePage.addView(voiceHint, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = px(6f) })
+        voicePage.addView(
+            bigMic,
+            LayoutParams(px(220f), px(84f)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                topMargin = px(8f)
+                bottomMargin = px(8f)
+            },
+        )
+        voicePage.addView(
+            row(
+                listOf(
+                    key("", weight = 1.2f, dark = true, icon = R.drawable.ic_globe, description = context.getString(R.string.switch_keyboard)) {
+                        keys.nextKeyboard()
+                    },
+                    key("", weight = 1.6f, dark = true, icon = enterIcon, description = "Enter") { keys.enter() },
+                    deleteKey(),
+                ),
+            ),
+        )
+        setListening(false)
+    }
+
+    /** Copy, cut, paste and select all act on the text field; recent copies tap in. */
+    private fun buildClipPage() {
+        clipPage.orientation = VERTICAL
+        clipPage.addView(
+            row(
+                listOf(
+                    key(context.getString(R.string.act_copy), weight = 1f, textSize = 14f) { keys.clipboard(android.R.id.copy) },
+                    key(context.getString(R.string.act_cut), weight = 1f, textSize = 14f) { keys.clipboard(android.R.id.cut) },
+                    key(context.getString(R.string.act_paste), weight = 1f, textSize = 14f, dark = true) { keys.clipboard(android.R.id.paste) },
+                    key(context.getString(R.string.act_select_all), weight = 1.4f, textSize = 14f) { keys.clipboard(android.R.id.selectAll) },
+                ),
+            ),
+        )
+        clipHint.apply {
+            text = context.getString(R.string.clip_empty)
+            textSize = 13f
+            setTextColor(color(R.color.soft))
+            gravity = Gravity.CENTER
+        }
+        clipPage.addView(clipHint, LayoutParams(LayoutParams.MATCH_PARENT, px(56f)))
+        clipRow.orientation = HORIZONTAL
+        clipRow.gravity = Gravity.CENTER_VERTICAL
+        clipRow.setPadding(px(4f), 0, px(4f), 0)
+        clipScroll.isHorizontalScrollBarEnabled = false
+        clipScroll.addView(clipRow)
+        clipPage.addView(clipScroll, LayoutParams(LayoutParams.MATCH_PARENT, px(56f)))
+        clipPage.addView(
+            row(
+                listOf(
+                    key(context.getString(R.string.abc), weight = 1.4f, dark = true, textSize = 14f) { showPage(Page.KEYS) },
+                    key("", weight = 1f, dark = true, icon = R.drawable.ic_globe, description = context.getString(R.string.switch_keyboard)) {
+                        keys.nextKeyboard()
+                    },
+                    deleteKey(),
+                ),
+            ),
+        )
+        setClips(emptyList())
     }
 
     /** Straight to the vibrator, on touch down: no waiting on the view system. */

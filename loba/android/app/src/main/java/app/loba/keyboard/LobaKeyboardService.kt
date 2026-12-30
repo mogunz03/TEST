@@ -55,16 +55,33 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
     private var learning = false
     private var commitsSinceSave = 0
 
+    /** Recent copies, newest first. In memory only: nothing about them is written to disk. */
+    private val clips = ArrayDeque<String>()
+    private val clipManager by lazy { getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager }
+    private val clipListener = android.content.ClipboardManager.OnPrimaryClipChangedListener { readClip() }
+
+    private fun readClip() {
+        val t = clipManager.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)
+            ?.coerceToText(this)?.toString()?.trim()
+        if (t.isNullOrEmpty()) return
+        clips.remove(t)
+        clips.addFirst(t)
+        while (clips.size > 12) clips.removeLast()
+        view?.setClips(clips.toList())
+    }
+
     override fun onCreate() {
         super.onCreate()
         prefs = Prefs(this)
         voice = Voice(this, this)
+        clipManager.addPrimaryClipChangedListener(clipListener)
         background { learned.load() }
     }
 
     override fun onCreateInputView(): View {
         val v = KeyboardView(this, this)
         view = v
+        v.applySettings(prefs.emojiBar, prefs.numberRow, prefs.glass)
         applyLanguage(langOf(prefs.current))
         return v
     }
@@ -106,6 +123,8 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
         applyLanguage(langOf(prefs.current))
         view?.setEnterIcon(enterIcon(info))
         view?.setHaptics(prefs.haptics)
+        view?.applySettings(prefs.emojiBar, prefs.numberRow, prefs.glass)
+        readClip()
         lastGlide = null
         pendingCorrection = null
         autocorrected = null
@@ -124,6 +143,7 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
 
     override fun onDestroy() {
         voice.release()
+        clipManager.removePrimaryClipChangedListener(clipListener)
         // Save what was learned while the worker can still run, then stop it.
         loader.execute { learned.save() }
         loader.shutdown()
@@ -131,6 +151,10 @@ class LobaKeyboardService : InputMethodService(), KeyboardView.Keys, Voice.Event
     }
 
     // --- keys -------------------------------------------------------------------
+
+    override fun clipboard(action: Int) {
+        currentInputConnection?.performContextMenuAction(action)
+    }
 
     override fun text(s: String) {
         currentInputConnection?.commitText(s, 1)

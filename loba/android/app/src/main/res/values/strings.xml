@@ -58,4 +58,22 @@
     <string name="learn_forgotten">Cleared. It starts again from the common words.</string>
     <string name="vibe_try">Try four taps</string>
     <string name="vibe_samsung">On Samsung, the system’s touch vibration intensity also scales this. Settings → Sounds and vibration → Vibration intensity, if it feels too weak.</string>
+    <string name="voice_tap">Tap to speak</string>
+    <string name="voice_finish">Tap to finish</string>
+    <string name="abc">ABC</string>
+    <string name="clip">Clip</string>
+    <string name="act_copy">Copy</string>
+    <string name="act_cut">Cut</string>
+    <string name="act_paste">Paste</string>
+    <string name="act_select_all">Select all</string>
+    <string name="clip_empty">Copy something and it shows up here. Nothing is kept after you close the keyboard.</string>
+    <string name="look_title">Keyboard look</string>
+    <string name="look_note">Changes apply the next time you open the keyboard.</string>
+    <string name="look_emoji">Emoji bar: %s</string>
+    <string name="look_number">Number row: %s</string>
+    <string name="look_background">Background: %s</string>
+    <string name="look_on">On</string>
+    <string name="look_off">Off</string>
+    <string name="look_opaque">Opaque</string>
+    <string name="look_glass">Glass</string>
 </resources>

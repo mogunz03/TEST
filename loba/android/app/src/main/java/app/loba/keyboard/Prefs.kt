@@ -52,6 +52,21 @@ class Prefs(context: Context) {
         get() = sp.getInt("haptics", 2).coerceIn(0, 5)
         set(value) = sp.edit().putInt("haptics", value.coerceIn(0, 5)).apply()
 
+    /** The emoji bar above the keys. */
+    var emojiBar: Boolean
+        get() = sp.getBoolean("emoji_bar", true)
+        set(value) = sp.edit().putBoolean("emoji_bar", value).apply()
+
+    /** A row of digits above the letters. */
+    var numberRow: Boolean
+        get() = sp.getBoolean("number_row", false)
+        set(value) = sp.edit().putBoolean("number_row", value).apply()
+
+    /** Glass: a see-through board. Off means opaque. */
+    var glass: Boolean
+        get() = sp.getBoolean("glass", false)
+        set(value) = sp.edit().putBoolean("glass", value).apply()
+
     /** The last day a sponsor was shown (YYYY-MM-DD). */
     var sponsorDay: String?
         get() = sp.getString("sponsor_day", null)

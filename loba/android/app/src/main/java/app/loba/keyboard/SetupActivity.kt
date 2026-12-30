@@ -172,6 +172,7 @@ class SetupActivity : Activity() {
         }
         languages()
         vibration()
+        looks()
         learning()
         tips()
 
@@ -312,6 +313,42 @@ class SetupActivity : Activity() {
         c.addView(text(getString(R.string.vibe_samsung), 12.5f, R.color.faint), lp(top = 10f))
         content.addView(c, lp(top = 12f))
     }
+
+    /** The emoji bar, the digit row, and whether the board is opaque or glass. */
+    private fun looks() {
+        val c = card()
+        c.addView(text(getString(R.string.look_title), 16f, R.color.ink, bold = true))
+        c.addView(text(getString(R.string.look_note), 13.5f, R.color.soft), lp(top = 8f))
+        c.addView(
+            pill(getString(R.string.look_emoji).format(onOff(prefs.emojiBar)), primary = prefs.emojiBar, enabled = true) {
+                prefs.emojiBar = !prefs.emojiBar
+                render()
+            },
+            lp(top = 14f, wrap = true),
+        )
+        c.addView(
+            pill(getString(R.string.look_number).format(onOff(prefs.numberRow)), primary = prefs.numberRow, enabled = true) {
+                prefs.numberRow = !prefs.numberRow
+                render()
+            },
+            lp(top = 10f, wrap = true),
+        )
+        val glass = prefs.glass
+        c.addView(
+            pill(
+                getString(R.string.look_background).format(getString(if (glass) R.string.look_glass else R.string.look_opaque)),
+                primary = glass,
+                enabled = true,
+            ) {
+                prefs.glass = !prefs.glass
+                render()
+            },
+            lp(top = 10f, wrap = true),
+        )
+        content.addView(c, lp(top = 12f))
+    }
+
+    private fun onOff(on: Boolean) = getString(if (on) R.string.look_on else R.string.look_off)
 
     /** What the keyboard keeps about your typing, and how to clear it. */
     private fun learning() {
