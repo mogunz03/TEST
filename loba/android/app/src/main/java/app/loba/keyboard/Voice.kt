@@ -173,7 +173,7 @@ class Voice(private val context: Context, private val events: Events) {
             // Safety net: if Android never answers, deliver what we have.
             val guard = Runnable { if (active) deliver() }
             stopGuard = guard
-            main.postDelayed(guard, 3000L)
+            main.postDelayed(guard, 1200L)
         } else {
             deliver()
         }

@@ -23,6 +23,7 @@ import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -83,7 +84,11 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
     private val bigMic = ImageView(context)
     private val voiceHint = TextView(context)
     private val voiceLang = TextView(context)
-    private val clipKey = TextView(context)
+    private val clipKey = ImageView(context)
+    private val emojiKey = ImageView(context)
+    private val emojiPage = LinearLayout(context)
+    private val emojiSearch = TextView(context)
+    private val emojiList = LinearLayout(context)
     private val emojiBar = HorizontalScrollView(context)
     private val emojiRow = LinearLayout(context)
     private val pages = FrameLayout(context)
@@ -93,13 +98,16 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
     private val clipScroll = HorizontalScrollView(context)
     private val clipRow = LinearLayout(context)
 
-    private enum class Page { KEYS, VOICE, CLIP }
+    private enum class Page { KEYS, VOICE, CLIP, EMOJI }
     private var page = Page.KEYS
     private var emojiOn = true
     private var numberOn = false
     /** Height of the digit row above the letters, so glide maps rows correctly. */
     private var letterOffset = 0
-    private var category = 0
+    /** What the emoji search has been typed so far. */
+    private var emojiQuery = ""
+    /** The category open in the emoji dropdown, or -1 for none. */
+    private var emojiOpen = -1
     private val area = KeyArea(context)
     private val rows = LinearLayout(context)
     private val registry = ArrayList<Key>()
@@ -182,9 +190,11 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
                 showPage(if (page == Page.VOICE) Page.KEYS else Page.VOICE)
             }
         }
-        stylePill(clipKey) { showPage(if (page == Page.CLIP) Page.KEYS else Page.CLIP) }.apply {
-            text = context.getString(R.string.clip)
-            contentDescription = text
+        styleIcon(clipKey, R.drawable.ic_clipboard, context.getString(R.string.clip)) {
+            showPage(if (page == Page.CLIP) Page.KEYS else Page.CLIP)
+        }
+        styleIcon(emojiKey, R.drawable.ic_emoji, context.getString(R.string.emoji_open)) {
+            showPage(if (page == Page.EMOJI) Page.KEYS else Page.EMOJI)
         }
         bigMic.apply {
             setImageResource(R.drawable.ic_mic)
@@ -198,7 +208,8 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
         strip.addView(langChip, LayoutParams(LayoutParams.WRAP_CONTENT, px(32f)))
         strip.addView(status, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         strip.addView(suggestions, LayoutParams(0, px(44f), 1f))
-        strip.addView(clipKey, LayoutParams(px(52f), px(40f)).apply { marginEnd = px(4f) })
+        strip.addView(emojiKey, LayoutParams(px(44f), px(40f)).apply { marginEnd = px(4f) })
+        strip.addView(clipKey, LayoutParams(px(44f), px(40f)).apply { marginEnd = px(4f) })
         strip.addView(micKey, LayoutParams(px(56f), px(40f)))
         addView(strip)
 
@@ -217,6 +228,8 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
         pages.addView(area, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
         buildVoicePage()
         buildClipPage()
+        buildEmojiPage()
+        pages.addView(emojiPage, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
         pages.addView(voicePage, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
         pages.addView(clipPage, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
         addView(pages, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
@@ -380,13 +393,13 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
         )
     }
 
-    private fun row(items: List<View>, inset: Float = 0f): LinearLayout =
+    private fun row(items: List<View>, inset: Float = 0f, height: Float = 52f): LinearLayout =
         LinearLayout(context).apply {
             orientation = HORIZONTAL
             weightSum = items.sumOf { ((it.layoutParams as? LayoutParams)?.weight ?: 1f).toDouble() }.toFloat() + inset * 2
             gravity = Gravity.CENTER_HORIZONTAL
             items.forEach { addView(it) }
-            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, px(52f))
+            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, px(height))
         }
 
     private fun charKey(c: Char, upper: Boolean): View {
@@ -419,8 +432,8 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
         }
     }
 
-    private fun deleteKey(): View =
-        key("", weight = 1.4f, dark = true, icon = R.drawable.ic_delete, description = "Delete", kind = Kind.DELETE) { keys.delete() }
+    private fun deleteKey(panel: Boolean = false): View =
+        key("", weight = 1.4f, dark = true, icon = R.drawable.ic_delete, description = "Delete", kind = Kind.DELETE, panel = panel) { keys.delete() }
 
     private fun key(
         label: String,
@@ -432,6 +445,7 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
         kind: Kind = Kind.OTHER,
         char: Char? = null,
         icon: Int? = null,
+        panel: Boolean = false,
         onTap: () -> Unit,
     ): View {
         val face: View = if (icon != null) {
@@ -463,7 +477,15 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
             addView(face, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             layoutParams = LayoutParams(0, LayoutParams.MATCH_PARENT, weight)
         }
-        registry.add(Key(holder, kind, char, onTap))
+        if (panel) {
+            // Panels sit outside the key area, so they take their own taps.
+            holder.setOnClickListener {
+                buzz()
+                onTap()
+            }
+        } else {
+            registry.add(Key(holder, kind, char, onTap))
+        }
         return holder
     }
 
@@ -745,13 +767,28 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
 
     // --- pages, emoji, clipboard and look ----------------------------------------
 
-    /** Show one page: the keys, the voice panel or the clipboard panel. */
+    /** Show one page. The page that appears fades in, so switching feels like one surface. */
     private fun showPage(p: Page) {
+        val changed = p != page
         page = p
         area.visibility = if (p == Page.KEYS) VISIBLE else GONE
         voicePage.visibility = if (p == Page.VOICE) VISIBLE else GONE
         clipPage.visibility = if (p == Page.CLIP) VISIBLE else GONE
+        emojiPage.visibility = if (p == Page.EMOJI) VISIBLE else GONE
         emojiBar.visibility = if (p == Page.KEYS && emojiOn) VISIBLE else GONE
+        if (!changed) return
+        if (p == Page.EMOJI) {
+            emojiQuery = ""
+            renderEmoji()
+        }
+        val shown: View = when (p) {
+            Page.KEYS -> area
+            Page.VOICE -> voicePage
+            Page.CLIP -> clipPage
+            Page.EMOJI -> emojiPage
+        }
+        shown.alpha = 0f
+        shown.animate().alpha(1f).setDuration(140L).start()
     }
 
     /** Settings from the setup screen, applied each time the keyboard opens. */
@@ -769,44 +806,181 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
         setStroke(px(1f), 0x33FFFFFF)
     }
 
-    /**
-     * One category at a time, so only its emoji exist as views. Tapping the
-     * first button moves to the next category.
-     */
+    /** A flat line icon that behaves like a key. */
+    private fun styleIcon(v: ImageView, icon: Int, desc: String, onTap: () -> Unit): ImageView = v.apply {
+        setImageResource(icon)
+        scaleType = ImageView.ScaleType.CENTER
+        imageTintList = ColorStateList.valueOf(color(R.color.ink))
+        background = rounded(R.color.raised, 14f, R.color.line_strong)
+        setPadding(px(10f), px(6f), px(10f), px(6f))
+        contentDescription = desc
+        setOnClickListener {
+            buzz()
+            onTap()
+        }
+    }
+
+    /** The quick row above the keys: the first button opens the emoji dropdown. */
     private fun buildEmojiRow() {
         emojiRow.removeAllViews()
-        val group = Emoji.groups[category]
         emojiRow.addView(
-            TextView(context).apply {
-                text = group.icon
-                textSize = 18f
-                gravity = Gravity.CENTER
-                background = rounded(R.color.raised, 12f, R.color.line_strong)
-                contentDescription = group.name
-                setOnClickListener {
-                    buzz()
-                    category = (category + 1) % Emoji.groups.size
-                    buildEmojiRow()
-                }
-            },
+            styleIcon(ImageView(context), R.drawable.ic_emoji, context.getString(R.string.emoji_open)) { showPage(Page.EMOJI) },
             LayoutParams(px(42f), px(36f)).apply { marginEnd = px(6f) },
         )
-        for (e in group.emojis) {
-            // No typeface set: the phone's own emoji font draws these.
+        // A short row only: the dropdown holds the rest, so the bar stays light.
+        for (e in Emoji.groups[0].emojis.take(60)) {
             emojiRow.addView(
                 TextView(context).apply {
-                    text = e
+                    text = e.s
                     textSize = 24f
                     gravity = Gravity.CENTER
+                    contentDescription = e.name
                     setOnClickListener {
                         buzz()
-                        keys.text(e)
+                        keys.text(e.s)
                     }
                 },
                 LayoutParams(px(42f), px(40f)),
             )
         }
         emojiBar.scrollTo(0, 0)
+    }
+
+    /**
+     * The emoji dropdown: a search line, one category open at a time, and the
+     * letters beneath to type a search. Search matches the Unicode names and a
+     * few feelings (happy, sad, love), so you can find an emoji by what you mean.
+     */
+    private fun buildEmojiPage() {
+        emojiPage.orientation = VERTICAL
+        val top = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(px(4f), px(4f), px(4f), px(2f))
+            addView(
+                emojiSearch.apply {
+                    textSize = 14f
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
+                    gravity = Gravity.CENTER_VERTICAL
+                    background = rounded(R.color.raised, 12f, R.color.line_strong)
+                    setPadding(px(12f), 0, px(12f), 0)
+                },
+                LayoutParams(0, px(32f), 1f).apply { marginEnd = px(6f) },
+            )
+            addView(
+                stylePill(TextView(context)) { showPage(Page.KEYS) }.apply { text = context.getString(R.string.abc) },
+                LayoutParams(LayoutParams.WRAP_CONTENT, px(32f)),
+            )
+        }
+        emojiPage.addView(top, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+
+        emojiList.orientation = VERTICAL
+        val scroll = ScrollView(context).apply {
+            isVerticalScrollBarEnabled = false
+            addView(emojiList)
+        }
+        emojiPage.addView(scroll, LayoutParams(LayoutParams.MATCH_PARENT, px(112f)))
+
+        for (line in listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")) {
+            val inset = if (line == "asdfghjkl") 0.5f else 0f
+            emojiPage.addView(
+                row(line.map { c -> key(c.toString(), panel = true, textSize = 16f) { appendSearch(c.toString()) } }, inset = inset, height = 34f),
+            )
+        }
+        emojiPage.addView(
+            row(
+                listOf(
+                    key("", weight = 1.2f, dark = true, icon = R.drawable.ic_globe, description = context.getString(R.string.switch_keyboard), panel = true) {
+                        keys.nextKeyboard()
+                    },
+                    key(context.getString(R.string.space), weight = 4.2f, textSize = 13f, soft = true, panel = true) { appendSearch(" ") },
+                    key("", weight = 1.4f, dark = true, icon = R.drawable.ic_delete, description = "Delete", kind = Kind.DELETE, panel = true) {
+                        backspaceSearch()
+                    },
+                ),
+            ),
+            height = 34f,
+        )
+        renderEmoji()
+    }
+
+    private fun appendSearch(s: String) {
+        emojiQuery += s
+        renderEmoji()
+    }
+
+    private fun backspaceSearch() {
+        if (emojiQuery.isEmpty()) return
+        emojiQuery = emojiQuery.dropLast(1)
+        renderEmoji()
+    }
+
+    /** Redraw the dropdown: the matches while searching, otherwise the categories. */
+    private fun renderEmoji() {
+        val empty = emojiQuery.isEmpty()
+        emojiSearch.text = if (empty) context.getString(R.string.emoji_search) else emojiQuery
+        emojiSearch.setTextColor(color(if (empty) R.color.soft else R.color.ink))
+        emojiList.removeAllViews()
+        if (!empty) {
+            val hits = Emoji.search(emojiQuery)
+            if (hits.isEmpty()) {
+                emojiList.addView(
+                    TextView(context).apply {
+                        text = context.getString(R.string.emoji_none)
+                        textSize = 13f
+                        setTextColor(color(R.color.soft))
+                        setPadding(px(10f), px(10f), px(10f), px(10f))
+                    },
+                )
+            } else {
+                emojiList.addView(emojiGrid(hits))
+            }
+            return
+        }
+        Emoji.groups.forEachIndexed { i, g ->
+            emojiList.addView(categoryHeader(g, i))
+            if (i == emojiOpen) emojiList.addView(emojiGrid(g.emojis))
+        }
+    }
+
+    /** A dropdown line: tap to open its emoji, tap again to close. */
+    private fun categoryHeader(g: Emoji.Group, i: Int): TextView = TextView(context).apply {
+        text = "${g.icon}   ${g.name}   ${if (i == emojiOpen) "▴" else "▾"}"
+        textSize = 14f
+        setTextColor(color(R.color.ink))
+        setPadding(px(10f), px(8f), px(10f), px(8f))
+        setOnClickListener {
+            buzz()
+            emojiOpen = if (emojiOpen == i) -1 else i
+            renderEmoji()
+        }
+    }
+
+    /** Eight to a row, so a category reads as a grid, not a long list. */
+    private fun emojiGrid(items: List<Emoji.E>): LinearLayout = LinearLayout(context).apply {
+        orientation = VERTICAL
+        setPadding(px(6f), 0, px(6f), px(6f))
+        items.chunked(8).forEach { chunk ->
+            val line = LinearLayout(context).apply { orientation = HORIZONTAL }
+            for (e in chunk) {
+                // No typeface set: the phone's own emoji font draws these.
+                line.addView(
+                    TextView(context).apply {
+                        text = e.s
+                        textSize = 24f
+                        gravity = Gravity.CENTER
+                        contentDescription = e.name
+                        setOnClickListener {
+                            buzz()
+                            keys.text(e.s)
+                        }
+                    },
+                    LayoutParams(0, px(40f), 1f),
+                )
+            }
+            addView(line, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        }
     }
 
     /** Recent copies, newest first. Kept in memory only; the service supplies them. */
@@ -851,7 +1025,7 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
         }
     }
 
-    /** Typeless-style: language and back at the top, one big mic, then return, enter and delete. */
+    /** Typeless-style: language and back at the top, one big mic, then globe, enter and delete. */
     private fun buildVoicePage() {
         voicePage.orientation = VERTICAL
         voicePage.gravity = Gravity.CENTER_HORIZONTAL
@@ -889,11 +1063,11 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
         voicePage.addView(
             row(
                 listOf(
-                    key("", weight = 1.2f, dark = true, icon = R.drawable.ic_globe, description = context.getString(R.string.switch_keyboard)) {
+                    key("", weight = 1.2f, dark = true, icon = R.drawable.ic_globe, description = context.getString(R.string.switch_keyboard), panel = true) {
                         keys.nextKeyboard()
                     },
-                    key("", weight = 1.6f, dark = true, icon = enterIcon, description = "Enter") { keys.enter() },
-                    deleteKey(),
+                    key("", weight = 1.6f, dark = true, icon = enterIcon, description = "Enter", panel = true) { keys.enter() },
+                    deleteKey(panel = true),
                 ),
             ),
         )
@@ -906,10 +1080,10 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
         clipPage.addView(
             row(
                 listOf(
-                    key(context.getString(R.string.act_copy), weight = 1f, textSize = 14f) { keys.clipboard(android.R.id.copy) },
-                    key(context.getString(R.string.act_cut), weight = 1f, textSize = 14f) { keys.clipboard(android.R.id.cut) },
-                    key(context.getString(R.string.act_paste), weight = 1f, textSize = 14f, dark = true) { keys.clipboard(android.R.id.paste) },
-                    key(context.getString(R.string.act_select_all), weight = 1.4f, textSize = 14f) { keys.clipboard(android.R.id.selectAll) },
+                    key(context.getString(R.string.act_copy), weight = 1f, textSize = 14f, panel = true) { keys.clipboard(android.R.id.copy) },
+                    key(context.getString(R.string.act_cut), weight = 1f, textSize = 14f, panel = true) { keys.clipboard(android.R.id.cut) },
+                    key(context.getString(R.string.act_paste), weight = 1f, textSize = 14f, dark = true, panel = true) { keys.clipboard(android.R.id.paste) },
+                    key(context.getString(R.string.act_select_all), weight = 1.4f, textSize = 14f, panel = true) { keys.clipboard(android.R.id.selectAll) },
                 ),
             ),
         )
@@ -929,11 +1103,11 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
         clipPage.addView(
             row(
                 listOf(
-                    key(context.getString(R.string.abc), weight = 1.4f, dark = true, textSize = 14f) { showPage(Page.KEYS) },
-                    key("", weight = 1f, dark = true, icon = R.drawable.ic_globe, description = context.getString(R.string.switch_keyboard)) {
+                    key(context.getString(R.string.abc), weight = 1.4f, dark = true, textSize = 14f, panel = true) { showPage(Page.KEYS) },
+                    key("", weight = 1f, dark = true, icon = R.drawable.ic_globe, description = context.getString(R.string.switch_keyboard), panel = true) {
                         keys.nextKeyboard()
                     },
-                    deleteKey(),
+                    deleteKey(panel = true),
                 ),
             ),
         )

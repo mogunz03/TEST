@@ -76,4 +76,7 @@
     <string name="look_off">Off</string>
     <string name="look_opaque">Opaque</string>
     <string name="look_glass">Glass</string>
+    <string name="emoji_search">Search emoji, like happy or heart</string>
+    <string name="emoji_none">No emoji match that</string>
+    <string name="emoji_open">Emoji</string>
 </resources>
