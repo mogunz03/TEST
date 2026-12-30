@@ -19,6 +19,11 @@ final class KeyboardViewController: UIInputViewController {
     private let statusLabel = UILabel()
     private var micButton: UIButton?
 
+    /// The emoji bar: one category at a time, so only its buttons exist.
+    private let emojiScroll = UIScrollView()
+    private let emojiRow = UIStackView()
+    private var emojiCategory = 0
+
     private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
     private let audio = AVAudioEngine()
     private var request: SFSpeechAudioBufferRecognitionRequest?
@@ -50,6 +55,8 @@ final class KeyboardViewController: UIInputViewController {
         statusLabel.textAlignment = .center
         statusLabel.text = hasFullAccess ? "" : "Turn on Allow Full Access for voice"
         stack.addArrangedSubview(statusLabel)
+        buildEmojiBar()
+        stack.addArrangedSubview(emojiScroll)
 
         for (i, row) in rows.enumerated() {
             let line = UIStackView()
@@ -85,6 +92,60 @@ final class KeyboardViewController: UIInputViewController {
 
         // The space bar takes the most width, the others keep their size.
         space.widthAnchor.constraint(greaterThanOrEqualTo: bottom.widthAnchor, multiplier: 0.4).isActive = true
+    }
+
+    private func buildEmojiBar() {
+        emojiScroll.showsHorizontalScrollIndicator = false
+        emojiScroll.translatesAutoresizingMaskIntoConstraints = false
+        emojiRow.axis = .horizontal
+        emojiRow.spacing = 4
+        emojiRow.alignment = .center
+        emojiRow.translatesAutoresizingMaskIntoConstraints = false
+        emojiScroll.addSubview(emojiRow)
+        // The stack sizes the bar like a key row; the row fills its height.
+        NSLayoutConstraint.activate([
+            emojiRow.topAnchor.constraint(equalTo: emojiScroll.contentLayoutGuide.topAnchor),
+            emojiRow.bottomAnchor.constraint(equalTo: emojiScroll.contentLayoutGuide.bottomAnchor),
+            emojiRow.leadingAnchor.constraint(equalTo: emojiScroll.contentLayoutGuide.leadingAnchor, constant: 4),
+            emojiRow.trailingAnchor.constraint(equalTo: emojiScroll.contentLayoutGuide.trailingAnchor, constant: -4),
+            emojiRow.heightAnchor.constraint(equalTo: emojiScroll.frameLayoutGuide.heightAnchor),
+        ])
+        rebuildEmojiRow()
+    }
+
+    private func rebuildEmojiRow() {
+        for old in emojiRow.arrangedSubviews {
+            emojiRow.removeArrangedSubview(old)
+            old.removeFromSuperview()
+        }
+        let group = EmojiData.groups[emojiCategory]
+
+        // The first button moves to the next category. Titles use the system font, so emoji render.
+        let category = UIButton(type: .system)
+        category.setTitle(group.icon, for: .normal)
+        category.titleLabel?.font = .systemFont(ofSize: 18)
+        category.backgroundColor = UIColor(white: 1, alpha: 0.12)
+        category.layer.cornerRadius = 10
+        category.accessibilityLabel = group.name
+        category.addAction(UIAction { [weak self] _ in
+            guard let self else { return }
+            self.emojiCategory = (self.emojiCategory + 1) % EmojiData.groups.count
+            self.rebuildEmojiRow()
+        }, for: .touchUpInside)
+        emojiRow.addArrangedSubview(category)
+        category.widthAnchor.constraint(equalToConstant: 42).isActive = true
+
+        for e in group.emojis {
+            let b = UIButton(type: .system)
+            b.setTitle(e, for: .normal)
+            b.titleLabel?.font = .systemFont(ofSize: 24)
+            b.addAction(UIAction { [weak self] _ in
+                self?.textDocumentProxy.insertText(e)
+            }, for: .touchUpInside)
+            emojiRow.addArrangedSubview(b)
+            b.widthAnchor.constraint(equalToConstant: 40).isActive = true
+        }
+        emojiScroll.setContentOffset(.zero, animated: false)
     }
 
     private func key(_ title: String, action: @escaping () -> Void) -> UIButton {
