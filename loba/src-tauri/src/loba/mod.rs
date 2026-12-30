@@ -12,10 +12,10 @@ mod watched;
 
 use loba_core::cleanup::{Cleaned, Outcome};
 use loba_core::meeting::Engine;
-use loba_core::translate;
 use loba_core::pipeline::{self, Pipeline};
 use loba_core::stats::Stats;
 use loba_core::styles::Resolved;
+use loba_core::translate;
 use loba_core::{AppContext, Dictionary, LobaConfig, OllamaClient, Styles};
 use once_cell::sync::Lazy;
 use std::path::PathBuf;

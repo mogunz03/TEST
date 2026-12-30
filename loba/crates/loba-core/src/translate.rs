@@ -44,10 +44,19 @@ pub fn clean(answer: &str) -> String {
             break;
         }
     }
-    const QUOTES: &[(char, char)] = &[('"', '"'), ('\u{201c}', '\u{201d}'), ('\u{300c}', '\u{300d}'), ('\u{00ab}', '\u{00bb}')];
+    const QUOTES: &[(char, char)] = &[
+        ('"', '"'),
+        ('\u{201c}', '\u{201d}'),
+        ('\u{300c}', '\u{300d}'),
+        ('\u{00ab}', '\u{00bb}'),
+    ];
     for (open, close) in QUOTES {
         if s.chars().count() >= 2 && s.starts_with(*open) && s.ends_with(*close) {
-            s = s.trim_start_matches(*open).trim_end_matches(*close).trim().to_string();
+            s = s
+                .trim_start_matches(*open)
+                .trim_end_matches(*close)
+                .trim()
+                .to_string();
             break;
         }
     }
