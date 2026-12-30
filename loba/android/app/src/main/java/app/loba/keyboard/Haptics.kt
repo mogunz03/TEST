@@ -1,17 +1,21 @@
 package app.loba.keyboard
 
 import android.content.Context
+import android.os.Build
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.view.HapticFeedbackConstants
+import android.view.View
 
 /**
- * Key vibration at the strength the user picked, 0 (off) to 5.
+ * Key tick, 0 (off) to 5 (strongest fallback).
  *
- * Phones with a modern vibration motor get Android's crisp "click", scaled;
- * older ones get a short pulse whose strength or length steps with the
- * level. Either way, the effect is built once per level, so each key press
- * only hands it to the motor: nothing to compute while the finger is down.
+ * First choice is the system's own keyboard tick (KEYBOARD_TAP), the same
+ * one Gboard uses. It is tuned per phone and follows the phone's touch
+ * feedback setting. Only if the system refuses it do we pulse the motor
+ * ourselves, tagged as touch so Android does not suppress it.
  */
 class Haptics(context: Context) {
     private val vibrator: Vibrator? =
@@ -31,20 +35,36 @@ class Haptics(context: Context) {
     private fun build(level: Int): VibrationEffect? {
         val v = vibrator ?: return null
         if (level == 0 || !v.hasVibrator()) return null
-        val scale = floatArrayOf(0f, 0.2f, 0.4f, 0.6f, 0.8f, 1f)[level]
+        val scale = floatArrayOf(0f, 0.3f, 0.5f, 0.7f, 0.85f, 1f)[level]
         return when {
-            v.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_CLICK) ->
+            v.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_TICK) ->
                 VibrationEffect.startComposition()
-                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, scale)
+                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, scale)
                     .compose()
             v.hasAmplitudeControl() ->
-                VibrationEffect.createOneShot(12L, (scale * 255).toInt().coerceIn(1, 255))
+                VibrationEffect.createOneShot(10L, (scale * 255).toInt().coerceIn(1, 255))
             else ->
-                VibrationEffect.createOneShot(4L + level * 4L, VibrationEffect.DEFAULT_AMPLITUDE)
+                VibrationEffect.createOneShot(6L + level * 3L, VibrationEffect.DEFAULT_AMPLITUDE)
         }
     }
 
-    fun tap() {
-        effect?.let { vibrator?.vibrate(it) }
+    /** Call on touch down. Pass the view that was touched so the system tick can play. */
+    fun tap(view: View? = null) {
+        if (level == 0) return
+        if (view != null && view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)) return
+        val e = effect ?: return
+        val v = vibrator ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            v.vibrate(e, TOUCH)
+        } else {
+            v.vibrate(e)
+        }
+    }
+
+    private companion object {
+        val TOUCH: VibrationAttributes? =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+                VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH)
+            else null
     }
 }

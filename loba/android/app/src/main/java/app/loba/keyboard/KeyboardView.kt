@@ -684,5 +684,5 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
     }
 
     /** Straight to the vibrator, on touch down: no waiting on the view system. */
-    private fun buzz() = haptics.tap()
+    private fun buzz() = haptics.tap(this)
 }
