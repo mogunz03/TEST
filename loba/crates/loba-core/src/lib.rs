@@ -25,6 +25,7 @@ pub mod screen_recording;
 pub mod sponsor;
 pub mod stats;
 pub mod styles;
+pub mod translate;
 pub mod system_audio;
 pub mod voices;
 

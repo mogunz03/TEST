@@ -416,7 +416,7 @@ pub enum Engine<'a> {
     },
 }
 
-async fn ask(engine: &Engine<'_>, rules: &str, input: String) -> Result<String, String> {
+pub(crate) async fn ask(engine: &Engine<'_>, rules: &str, input: String) -> Result<String, String> {
     let answer = match engine {
         Engine::Ollama {
             client,

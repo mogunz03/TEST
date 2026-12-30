@@ -1240,7 +1240,12 @@ pause_media: boolean;
  * Keep the model resident this long after each call (Ollama `keep_alive`).
  * A cold 8B load alone can blow the 4 s budget.
  */
-keep_alive: string }
+keep_alive: string,
+/**
+ * Speak in one language, type in another: the Whisper code to translate
+ * into, after transcription. None: the words come out as spoken.
+ */
+translate_to: string | null }
 /**
  * One row of the L.O.B.A history panel: the Handy entry joined with the
  * pipeline's metadata (absent for entries made before L.O.B.A ran).

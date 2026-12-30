@@ -381,5 +381,12 @@
     "skip": "Skip",
     "skipIn_one": "Skip in {{count}}",
     "skipIn_other": "Skip in {{count}}"
+  },
+  "translate": {
+    "group": "Translation",
+    "label": "Type in",
+    "off": "Off. Words come out in the language you speak.",
+    "offChip": "Off",
+    "on": "Words come out in {{lang}}. Translated on this Mac after you speak."
   }
 }

@@ -18,6 +18,8 @@ export interface LobaConfig {
   pause_media: boolean;
   /** Languages the user speaks. Empty: trust the speech model's guess. */
   languages: string[];
+  /** The language to type in. Null: the words come out as spoken. */
+  translate_to?: string | null;
   /** Meetings keep audio, or audio and video of a picked window. */
   meeting_capture: "audio" | "video";
   /** The app the last meeting's call was in; null for the whole Mac. */

@@ -10,6 +10,7 @@ import { useLoba } from "../useOllama";
 import { commands } from "@/bindings";
 import { Cleanup } from "./Cleanup";
 import { LanguagesGroup } from "../LanguagesGroup";
+import { TranslateGroup } from "../TranslateGroup";
 import { loba, type SponsorAd, type SponsorStatus } from "../api";
 import { toast } from "sonner";
 import { SponsorCard } from "../Sponsor";
@@ -119,6 +120,7 @@ const General: React.FC = () => {
       </Group>
 
       <LanguagesGroup />
+      <TranslateGroup />
 
       <Group label={t("settings.app")}>
         <Row label={t("settings.sound.label")} note={t("settings.sound.note")}>

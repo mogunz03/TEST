@@ -59,6 +59,9 @@ pub struct LobaConfig {
     /// Empty: trust Whisper's guess. One: always that language. Several: a
     /// guess outside the list is overruled (see `languages::steer`).
     pub languages: Vec<String>,
+    /// Speak in one language, type in another: the Whisper code to translate
+    /// into, after transcription. None: the words come out as spoken.
+    pub translate_to: Option<String>,
     /// Meetings: audio only, or audio and video of a picked window.
     pub meeting_capture: MeetingCapture,
     /// The app the last meeting's call was in (bundle id); offered first
@@ -81,6 +84,7 @@ impl Default for LobaConfig {
             polished_timeout_ms: DEFAULT_POLISHED_TIMEOUT_MS,
             pause_media: false,
             languages: Vec::new(),
+            translate_to: None,
             meeting_capture: MeetingCapture::Audio,
             meeting_app: None,
             keep_alive: "30m".to_string(),
@@ -108,6 +112,11 @@ impl LobaConfig {
         self.command_timeout_ms = self.command_timeout_ms.clamp(1_000, 120_000);
         self.polished_timeout_ms = self.polished_timeout_ms.clamp(1_000, 30_000);
         self.languages = crate::languages::normalize(&self.languages);
+        self.translate_to = self
+            .translate_to
+            .take()
+            .map(|c| c.trim().to_ascii_lowercase())
+            .filter(|c| !c.is_empty());
         if self.keep_alive.trim().is_empty() {
             self.keep_alive = d.keep_alive;
         }

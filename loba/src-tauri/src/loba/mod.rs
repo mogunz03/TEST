@@ -10,7 +10,9 @@ pub mod sponsor;
 pub mod voices;
 mod watched;
 
-use loba_core::cleanup::Outcome;
+use loba_core::cleanup::{Cleaned, Outcome};
+use loba_core::meeting::Engine;
+use loba_core::translate;
 use loba_core::pipeline::{self, Pipeline};
 use loba_core::stats::Stats;
 use loba_core::styles::Resolved;
@@ -238,7 +240,7 @@ pub async fn process(app: &AppHandle, raw: &str) -> Option<LobaResult> {
         .take_target()
         .unwrap_or_else(loba_core::frontmost::frontmost);
     let style = s.styles().resolve(&app_ctx);
-    let out = pipeline::run(
+    let cleaned = pipeline::run(
         Pipeline {
             client: &client,
             config: &config,
@@ -248,6 +250,10 @@ pub async fn process(app: &AppHandle, raw: &str) -> Option<LobaResult> {
         raw,
     )
     .await;
+    let out = match config.translate_to.as_deref() {
+        Some(code) => translated(&s, &client, &config, code, cleaned).await,
+        None => cleaned,
+    };
     log::info!(
         "L.O.B.A pass: {:?} in {} ms (app {:?}, style {})",
         out.outcome,
@@ -264,6 +270,46 @@ pub async fn process(app: &AppHandle, raw: &str) -> Option<LobaResult> {
     };
     announce(app, &result);
     Some(result)
+}
+
+/// Longest a translation may take, including a cold model load.
+const TRANSLATE_BUDGET: std::time::Duration = std::time::Duration::from_secs(15);
+
+/// Put the text into the language the user types in. If the model is missing,
+/// slow or fails, the text stays as it was and the outcome says why.
+async fn translated(
+    s: &LobaState,
+    client: &OllamaClient,
+    cfg: &LobaConfig,
+    code: &str,
+    mut out: Cleaned,
+) -> Cleaned {
+    let started = std::time::Instant::now();
+    let dir = meeting::builtin_dir(s);
+    let work = async {
+        if client.list_models().await.is_ok() {
+            let engine = Engine::Ollama {
+                client,
+                model: &cfg.model,
+                keep_alive: &cfg.keep_alive,
+            };
+            translate::translate(&engine, code, &out.text).await
+        } else if loba_core::builtin::installed(&dir) {
+            let engine = Engine::Builtin { dir: &dir };
+            translate::translate(&engine, code, &out.text).await
+        } else {
+            Err("no model installed to translate with".to_string())
+        }
+    };
+    let result = tokio::time::timeout(TRANSLATE_BUDGET, work)
+        .await
+        .unwrap_or_else(|_| Err("took too long".to_string()));
+    match result {
+        Ok(text) => out.text = text,
+        Err(why) => out.outcome = Outcome::Fallback(format!("translation: {why}")),
+    }
+    out.elapsed_ms += started.elapsed().as_millis() as u64;
+    out
 }
 
 #[derive(Clone, serde::Serialize)]
