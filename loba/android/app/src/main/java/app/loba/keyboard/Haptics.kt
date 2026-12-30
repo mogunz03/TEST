@@ -54,11 +54,8 @@ class Haptics(context: Context) {
         if (view != null && view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)) return
         val e = effect ?: return
         val v = vibrator ?: return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            v.vibrate(e, TOUCH)
-        } else {
-            v.vibrate(e)
-        }
+        val touch = TOUCH
+        if (touch != null) v.vibrate(e, touch) else v.vibrate(e)
     }
 
     private companion object {
