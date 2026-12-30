@@ -890,7 +890,8 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
         }
         emojiPage.addView(
             row(
-                listOf(
+                height = 34f,
+                items = listOf(
                     key("", weight = 1.2f, dark = true, icon = R.drawable.ic_globe, description = context.getString(R.string.switch_keyboard), panel = true) {
                         keys.nextKeyboard()
                     },
@@ -900,7 +901,6 @@ class KeyboardView(context: Context, private val keys: Keys) : LinearLayout(cont
                     },
                 ),
             ),
-            height = 34f,
         )
         renderEmoji()
     }
